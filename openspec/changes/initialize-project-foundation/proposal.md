@@ -1,0 +1,26 @@
+# Proposal
+
+## Why
+
+Atlas ERP necesita una referencia común para diseñar el flujo industrial desde el alta del cliente hasta el cobro simulado. La exploración resolvió trece decisiones, pero el borrador de clientes anterior todavía presupone una delegación única y el repositorio carece de una guía que permita detectar esa discrepancia antes de implementar.
+
+## What Changes
+
+- Establecer una base documental en español para el grupo ficticio de España y Chile, con un índice de lectura y una separación explícita entre acuerdos, propuestas y capacidades disponibles.
+- Definir límites de los dominios, responsabilidades del stack, modelo conceptual de datos, autorización, auditoría y reglas del MVP industrial.
+- Vincular D01–D13 con documentos y registros de decisión arquitectónica (ADR) que expliquen alternativas, consecuencias y riesgos.
+- Ordenar las épicas por dependencias y establecer cómo revisar, probar y mantener sincronizadas las decisiones en futuros cambios OpenSpec.
+
+## Capabilities
+
+### New Capabilities
+
+- `project-foundation` — Referencia verificable de arquitectura, reglas empresariales y criterios de revisión para quienes diseñen y mantengan Atlas ERP.
+
+### Modified Capabilities
+
+## Impact
+
+Al aplicar el cambio se prevén README.md, docs/PROJECT.md, docs/ARCHITECTURE.md, docs/DATABASE.md, docs/SECURITY.md, docs/BUSINESS_RULES.md, docs/ROADMAP.md y docs/adr/. Se conserva AGENTS.md.
+
+La entrega será documental. La inicialización ejecutable de Next.js, dependencias, Docker, Supabase, migraciones, CI, despliegues y módulos funcionales se planificará por separado. La actualización de `add-customer-management` queda fuera de este cambio.

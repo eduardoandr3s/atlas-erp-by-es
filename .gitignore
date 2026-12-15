@@ -1,0 +1,12 @@
+# Local IDE settings and credentials
+.idea/
+.aws/
+.env
+.env.*
+!.env.example
+
+# Local dependencies and build output
+node_modules/
+.next/
+.vercel/
+coverage/
