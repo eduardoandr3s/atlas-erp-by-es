@@ -3,9 +3,8 @@ schema: spec-driven
 context: |
   Atlas ERP es un proyecto formativo para un grupo industrial ficticio de España y Chile.
   Venta, alquiler, instalación y mantenimiento de maquinaria y ascensores.
-  Usar AGENTS.md para el proceso y los controles de calidad. Consultar la matriz D01–D13
-  en initialize-project-foundation/design.md dentro de los cambios OpenSpec y, cuando
-  exista, su índice en docs/PROJECT.md. Distinguir planes de capacidades implementadas.
+  Usar AGENTS.md para el proceso y los controles de calidad. Consultar los acuerdos
+  D01–D13 en docs/PROJECT.md y sus ADR. Distinguir planes de capacidades implementadas.
 
   Arquitectura objetivo: monolito modular por dominios con Next.js App Router, React
   y TypeScript estricto. Separar presentación, validación, casos de uso y persistencia.

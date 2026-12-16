@@ -20,4 +20,4 @@ Cada vínculo y reasignación debe conservar la sociedad. Probar claves cruzadas
 
 ## Referencias
 
-[Matriz de acuerdos](../PROJECT.md#decisiones) · [Guía técnica](../DATABASE.md) · [Fundamentos](../../openspec/changes/initialize-project-foundation/specs/project-foundation/spec.md)
+[Matriz de acuerdos](../PROJECT.md#decisiones) · [Guía técnica](../DATABASE.md) · [Fundamentos](../../openspec/specs/project-foundation/spec.md)

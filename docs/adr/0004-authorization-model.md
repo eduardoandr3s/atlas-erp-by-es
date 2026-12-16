@@ -20,4 +20,4 @@ Aumentan las combinaciones de prueba. Verificar revocación y separación de per
 
 ## Referencias
 
-[Matriz de acuerdos](../PROJECT.md#decisiones) · [Guía técnica](../SECURITY.md) · [Fundamentos](../../openspec/changes/initialize-project-foundation/specs/project-foundation/spec.md)
+[Matriz de acuerdos](../PROJECT.md#decisiones) · [Guía técnica](../SECURITY.md) · [Fundamentos](../../openspec/specs/project-foundation/spec.md)

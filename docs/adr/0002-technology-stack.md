@@ -20,4 +20,4 @@ Se reducen componentes operativos. Contener la dependencia de proveedor en adapt
 
 ## Referencias
 
-[Matriz de acuerdos](../PROJECT.md#decisiones) · [Guía técnica](../ARCHITECTURE.md) · [Fundamentos](../../openspec/changes/initialize-project-foundation/specs/project-foundation/spec.md)
+[Matriz de acuerdos](../PROJECT.md#decisiones) · [Guía técnica](../ARCHITECTURE.md) · [Fundamentos](../../openspec/specs/project-foundation/spec.md)

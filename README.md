@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Fundamentos documentales.** El repositorio contiene las guías, decisiones de arquitectura, instrucciones de agentes y propuestas OpenSpec. La aplicación, la base de datos, el entorno local y la integración continua están pendientes. Todavía no hay servidor que arrancar ni pruebas de aplicación disponibles.
+**Estado actual · Fundamentos documentales aprobados.** Consulta la [especificación vigente](openspec/specs/project-foundation/spec.md). El repositorio contiene las guías, decisiones de arquitectura, instrucciones de agentes y propuestas OpenSpec. La aplicación, la base de datos, el entorno local y la integración continua están pendientes. Todavía no hay servidor que arrancar ni pruebas de aplicación disponibles.
 
 ## Rutas de lectura
 
@@ -20,7 +20,7 @@ Con OpenSpec CLI disponible, estas consultas permiten revisar la planificación 
 
 ```sh
 openspec list --json
-openspec validate initialize-project-foundation --strict
+openspec validate project-foundation --type spec --strict
 openspec validate add-customer-management --strict
 ```
 
