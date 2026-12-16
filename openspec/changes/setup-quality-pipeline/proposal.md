@@ -21,6 +21,6 @@ Atlas ERP ya se puede compilar y probar localmente. Para completar la parte de i
 
 ## Impact
 
-Se reutilizan los contratos de [arranque local](../../specs/local-web-app/spec.md) y [fundamentos](../../specs/project-foundation/spec.md). Se prevén cambios en `.github/workflows/quality.yml`, `package.json`, `package-lock.json`, README y hoja de ruta. Se propone incorporar OpenSpec como herramienta local de desarrollo para eliminar la dependencia del CLI global.
+Se reutilizan los contratos de [arranque local](../../specs/local-web-app/spec.md) y [fundamentos](../../specs/project-foundation/spec.md). Se prevén cambios en `.github/workflows/quality.yml`, `package.json`, `package-lock.json`, README, hoja de ruta y la guía de arquitectura, donde se justifican las dependencias. Se propone incorporar OpenSpec como herramienta local de desarrollo para eliminar la dependencia del CLI global.
 
-Requiere GitHub Actions habilitado y acceso al registro público de npm. Pendientes de aprobación el flujo, la dependencia y los criterios descritos en el [diseño](design.md). Se excluyen Docker, despliegues, cambios de permisos del repositorio, protección de ramas, integración automática, Supabase y funcionalidad de negocio.
+Requiere GitHub Actions habilitado y acceso al registro público de npm. Aprobados por el propietario el flujo, la dependencia y los criterios descritos en el [diseño](design.md). Se excluyen Docker, despliegues, cambios de permisos del repositorio, protección de ramas, integración automática, Supabase y funcionalidad de negocio.

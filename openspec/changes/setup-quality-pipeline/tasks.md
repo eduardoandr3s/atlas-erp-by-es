@@ -2,19 +2,41 @@
 
 ## 1. Preparación
 
-- [ ] 1.1 Confirmar aprobación de alcance y dependencia con el propietario. Obtener revisión de diseño de seguridad y documentar la resolución de riesgos relevantes antes de implementar.
-- [ ] 1.2 Incorporar el CLI exacto de OpenSpec y el script validate:specs. Validar en copia limpia con npm ci sin CLI global, verificar bloqueo intacto y comprobar rechazo de una especificación inválida en copia aislada.
+- [x] 1.1 Confirmar aprobación de alcance y dependencia con el propietario. Obtener revisión de diseño de seguridad y documentar la resolución de riesgos relevantes antes de implementar.
+- [x] 1.2 Incorporar el CLI exacto de OpenSpec y el script validate:specs. Validar en copia limpia con npm ci sin CLI global, verificar bloqueo intacto y comprobar rechazo de una especificación inválida en copia aislada.
 
 ## 2. Integración continua
 
-- [ ] 2.1 Configurar el flujo quality para PR hacia main y push a main con identificación de revisión, límite temporal y cancelación solo por PR. Revisar sintaxis, filtros y grupos de concurrencia frente a los tres escenarios de eventos.
-- [ ] 2.2 Fijar acciones por SHA completo y configurar lectura mínima, checkout sin credenciales persistentes y entorno Node/npm del repositorio. Contrastar referencias oficiales, permisos y versiones efectivas sin imprimir secretos.
-- [ ] 2.3 Añadir instalación limpia, validación de especificaciones y auditoría con umbral High. Probar bloqueo inconsistente, informe grave y servicio no disponible en entorno controlado sin incorporar dependencias vulnerables al proyecto.
-- [ ] 2.4 Encadenar lint, typecheck, build y prueba HTTP. Comprobar el recorrido local desde cero y repetir con un error de tipos aislado para confirmar salida no satisfactoria.
+- [x] 2.1 Configurar el flujo quality para PR hacia main y push a main con identificación de revisión, límite temporal y cancelación solo por PR. Revisar sintaxis, filtros y grupos de concurrencia frente a los tres escenarios de eventos.
+- [x] 2.2 Fijar acciones por SHA completo y configurar lectura mínima, checkout sin credenciales persistentes y entorno Node/npm del repositorio. Contrastar referencias oficiales, permisos y versiones efectivas sin imprimir secretos. Probar el rechazo de versiones vacías, multilínea o con prefijo.
+- [x] 2.3 Añadir instalación limpia, validación de especificaciones y auditoría con umbral High. Probar bloqueo inconsistente, override sin aplicar al bloqueo, informe grave y servicio no disponible en entorno controlado sin incorporar dependencias vulnerables al proyecto.
+- [x] 2.4 Encadenar lint, typecheck, build y prueba HTTP. Comprobar el recorrido local desde cero y repetir con un error de tipos aislado para confirmar salida no satisfactoria.
 
 ## 3. Evidencia y entrega
 
-- [ ] 3.1 Actualizar README y ROADMAP con ejecución local equivalente, lectura de fallos y límites de la automatización. Verificar enlaces, vigencia de ADR y validación estricta de todos los elementos OpenSpec.
+- [x] 3.1 Actualizar README y ROADMAP con ejecución local equivalente, lectura de fallos y límites de la automatización. Verificar enlaces, vigencia de ADR y validación estricta de todos los elementos OpenSpec.
 - [ ] 3.2 Tras controles iniciales solicitar revisiones independientes de QA y seguridad en paralelo. Resolver hallazgos confirmados, añadir regresiones aplicables y obtener nueva verificación de correcciones.
 - [ ] 3.3 Con autorización de publicación, observar una PR de prueba y su actualización. Registrar enlaces, SHA, permisos, cancelación, fallo controlado y posterior ejecución verde. Confirmar que no se duplican trabajos en la rama de origen.
 - [ ] 3.4 Tras autorización de integración, verificar la ejecución propia del push a main. Presentar resultados por escenario, distinguir pruebas locales y remotas y solicitar aprobación de cierre antes de archivar.
+
+## Evidencia local de aceptación
+
+Pruebas del 17 de diciembre de 2026 con Node 24.22.1 y npm 11.19.1 en Linux, en copias limpias del árbol de trabajo y sin el CLI global de OpenSpec en el PATH. Los pasos `run:` del flujo se ejecutaron tal cual con `bash -eo pipefail`. Checkout y setup-node se emularon con la copia y la versión local de Node. Ningún servicio de negocio configurado.
+
+| Escenario | Comprobación y resultado |
+|---|---|
+| Entorno válido | npm ci instaló 420 paquetes y `npm ls --all` terminó sin error. SHA-256 del manifiesto y del bloqueo sin cambios. `npm run validate:specs` usó el CLI local 1.13.1 y validó 4 de 4 elementos. |
+| Override de cross-spawn | Antes, `npm audit` informaba 2 vulnerabilidades Critical. El bloqueo regenerado con npm 11.19.1 coincide byte a byte con una regeneración independiente desde 46ceb60. Respecto al bloqueo anterior solo desaparece la entrada anidada de `cross-spawn` 7.0.6. `npm ls cross-spawn` muestra 7.1.2 `overridden` y `deduped` y la auditoría informa cero vulnerabilidades. |
+| Especificación inválida | En una copia aislada, sustituir SHALL por «debería» en un requisito produjo salida 1 con 3 elementos válidos y 1 fallido. |
+| Instalación incoherente | Declarar TypeScript 6.0.2 frente al bloqueo 6.0.3 produjo EUSAGE con salida 1. El bloqueo quedó intacto y no se creó `node_modules`. |
+| Override sin aplicar | Con el override en el manifiesto y un bloqueo desfasado con `cross-spawn` 7.0.6, npm ci terminó con 0 y `npm ls --all` con 1 y ELSPROBLEMS. El paso de árbol de dependencias detiene el flujo. |
+| Vulnerabilidad grave | Sin override, `npm audit` con umbral High e inclusión de desarrollo terminó con 1 e informó 2 vulnerabilidades Critical en una dependencia de desarrollo. Manifiesto y bloqueo intactos. |
+| Auditoría no disponible | Contra un puerto cerrado, una respuesta HTTP 503 y una respuesta 200 con JSON inválido de un registro simulado, la auditoría terminó con 1 en los tres casos. |
+| Versiones | De 15 combinaciones de `.nvmrc` y `packageManager`, solo la válida pasó. Se rechazaron valores vacíos, ausentes, nulos, numéricos, multilínea, con CRLF, con prefijo «v», parciales, rangos, otro gestor, sufijo de integridad y JSON inválido, sin escribir salidas del paso. La comprobación de versiones efectivas falló ante una versión esperada distinta. |
+| Sintaxis y eventos | Un verificador local analizó el YAML y superó 24 comprobaciones: eventos, ramas y tipos, sin filtros de rutas, permisos, SHA, credenciales, caché, ausencia de expresiones en `run:`, de `continue-on-error` y de `if:`, telemetría y orden de pasos. Detectó cinco defectos introducidos a propósito. No se usó actionlint. |
+| Concurrencia | La evaluación del grupo dio el mismo grupo con cancelación para dos ejecuciones de la PR 7, otro grupo para la PR 8 y grupos distintos sin cancelación para dos pushes a main. |
+| Recorrido correcto | Los 15 pasos `run:` terminaron con éxito en unos 11 segundos, prueba de humo 1 de 1, y el bloqueo quedó intacto al terminar. |
+| Fallo de calidad | Con un archivo aislado que asigna 42 a string, «Comprobar tipos» falló con TS2322. Los tres pasos posteriores quedaron omitidos y el resultado global fue fallido. |
+| Documentación | 48 enlaces relativos y anclas verificados. Los tres GHSA existen con la severidad documentada. ADR 0002 sigue vigente. `npx --no -- openspec` usa el CLI local y no descarga otro paquete si falta. |
+
+Pendiente: revisiones independientes de QA y seguridad (3.2) y evidencia remota en GitHub de PR, cancelación, permisos efectivos y push a main (3.3 y 3.4).
