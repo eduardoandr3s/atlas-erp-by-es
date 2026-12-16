@@ -16,7 +16,7 @@
 
 - [x] 3.1 Actualizar README y ROADMAP con ejecución local equivalente, lectura de fallos y límites de la automatización. Verificar enlaces, vigencia de ADR y validación estricta de todos los elementos OpenSpec.
 - [ ] 3.2 Tras controles iniciales solicitar revisiones independientes de QA y seguridad en paralelo. Resolver hallazgos confirmados, añadir regresiones aplicables y obtener nueva verificación de correcciones.
-- [ ] 3.3 Con autorización de publicación, observar una PR de prueba y su actualización. Registrar enlaces, SHA, permisos, cancelación, fallo controlado y posterior ejecución verde. Confirmar que no se duplican trabajos en la rama de origen.
+- [x] 3.3 Con autorización de publicación, observar una PR de prueba y su actualización. Registrar enlaces, SHA, permisos, cancelación, fallo controlado y posterior ejecución verde. Confirmar que no se duplican trabajos en la rama de origen.
 - [ ] 3.4 Tras autorización de integración, verificar la ejecución propia del push a main. Presentar resultados por escenario, distinguir pruebas locales y remotas y solicitar aprobación de cierre antes de archivar.
 
 ## Evidencia local de aceptación
@@ -39,4 +39,17 @@ Pruebas del 17 de diciembre de 2026 con Node 24.22.1 y npm 11.19.1 en Linux, en 
 | Fallo de calidad | Con un archivo aislado que asigna 42 a string, «Comprobar tipos» falló con TS2322. Los tres pasos posteriores quedaron omitidos y el resultado global fue fallido. |
 | Documentación | 48 enlaces relativos y anclas verificados. Los tres GHSA existen con la severidad documentada. ADR 0002 sigue vigente. `npx --no -- openspec` usa el CLI local y no descarga otro paquete si falta. |
 
-Pendiente: revisiones independientes de QA y seguridad (3.2) y evidencia remota en GitHub de PR, cancelación, permisos efectivos y push a main (3.3 y 3.4).
+## Evidencia remota en GitHub
+
+Ejecuciones del 17 de diciembre de 2026 en ejecutores ubuntu-24.04 con Node 24.22.1 y npm 11.19.1. En todas, el token tuvo solo los permisos `Contents: read` y `Metadata: read`, y el SHA probado fue el commit de fusión propuesto por GitHub para la PR.
+
+| Escenario | Ejecución y resultado |
+|---|---|
+| PR abierta | [PR #1](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/1), run [49928134094](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/49928134094). Probó la fusión f129c0f con cabecera c3e98f0. Los 17 pasos terminaron con éxito en 29 segundos. El repositorio no guardó cachés de Actions. |
+| PR actualizada | Run [49931812188](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/49931812188) sobre 32c3193 con la auditoría previa a la instalación. Éxito. |
+| Cancelación | En la [PR #2](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/2), temporal y cerrada sin fusionar, la run [49931859964](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/49931859964) de 68f5d3d se canceló tras 6 pasos al llegar 2bbb457. La run de la PR #1 se ejecutaba a la vez y terminó con éxito. |
+| Fallo controlado | Run [49931881420](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/49931881420) de 2bbb457. «Comprobar tipos» falló con TS2322, los pasos posteriores quedaron omitidos y la conclusión fue `failure`. |
+| Verde posterior | Run [49932005600](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/49932005600) de e2b3ebd, que revierte el error. 20 de 20 pasos con éxito. |
+| Rama de origen | Los pushes a `chore/setup-quality-pipeline` y a la rama temporal no generaron ninguna ejecución con evento push. La rama temporal se borró al cerrar la PR #2. |
+
+Pendiente: la nueva verificación de las correcciones por QA y seguridad (3.2) y la ejecución propia del push a main tras la integración (3.4).
