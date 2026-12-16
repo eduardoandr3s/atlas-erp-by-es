@@ -151,9 +151,13 @@ Emitir un veredicto final:
 - FAIL.
 - BLOCKED.
 
-Los hallazgos Critical y High deben impedir
-la aprobación del cambio hasta su resolución
-o aceptación explícita del riesgo.
+Aplicar los Quality Gates de AGENTS.md también en la revisión del diseño.
+Un hallazgo confirmado Critical o High sin resolver impide aprobar el
+cambio incluso si se acepta el riesgo. Emitir FAIL y exigir corrección
+y nueva verificación. Si falta evidencia obligatoria, emitir BLOCKED
+salvo que ya corresponda FAIL. Distinguir riesgos pendientes de
+vulnerabilidades confirmadas. Nunca emitir PASS con controles
+obligatorios pendientes, incluido el aislamiento cuando corresponda.
 
 Comunicar los resultados en español.
 """

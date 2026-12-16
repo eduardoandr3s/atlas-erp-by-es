@@ -22,8 +22,8 @@
 
 - [ ] 4.1 Elaborar en docs/adr/ los ADR 0001–0005 de arquitectura, stack y aislamiento. Revisar alternativas, consecuencias, riesgos, estado y enlaces con D02–D04 y D11.
 - [ ] 4.2 Elaborar los ADR 0006–0011 de terceros, delegaciones, instalaciones, fiscalidad, ciclo de vida y auditoría. Verificar correspondencia con D05–D10 y D12 sin elevar detalles pendientes a acuerdos.
-- [ ] 4.3 Redactar docs/ROADMAP.md con épicas, historias, dependencias, tareas y aceptación. Recorrer el flujo hasta el cobro simulado y verificar que D13 distingue MVP, proveedores y fases posteriores.
-- [ ] 4.4 Incluir en la hoja de ruta la revisión separada de add-customer-management. Identificar las discrepancias con D05–D10 y comprobar que el borrador permanece intacto.
+- [ ] 4.3 Redactar docs/ROADMAP.md con épicas, dependencias y enlaces a historias, tareas y criterios de aceptación de OpenSpec. Recorrer el flujo hasta el cobro simulado y verificar que se distingue D13 del MVP industrial completo y de la gestión futura de proveedores.
+- [ ] 4.4 Contrastar D05–D10 con add-customer-management. Seguir D07 desde PROJECT hasta el ADR 0007, DATABASE y los escenarios de delegaciones. Comprobar que cada documento aporta su parte sin duplicar requisitos.
 
 ## 5. Validación documental
 

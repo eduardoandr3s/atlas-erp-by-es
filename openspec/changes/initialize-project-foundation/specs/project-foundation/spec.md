@@ -20,9 +20,9 @@ La documentación SHALL ofrecer desde README.md rutas de lectura en español hac
 ### Requirement: Decisiones rastreables
 La documentación SHALL relacionar D01 a D13 con su acuerdo, guía responsable y ADR aplicable, distinguiendo decisiones acordadas, alternativas y asuntos pendientes.
 
-#### Scenario: Revisión de una propuesta divergente
-- **WHEN** se compara la asignación de una sola delegación del borrador anterior con D07
-- **THEN** se identifica la delegación principal y las adicionales autorizadas y se señala la necesidad de actualizar el borrador por separado
+#### Scenario: Trazabilidad de las delegaciones de un cliente
+- **WHEN** se contrasta D07 con la propuesta add-customer-management
+- **THEN** se localizan la delegación principal obligatoria y las cero o más adicionales autorizadas de la misma sociedad, con referencias a su justificación y escenarios
 
 #### Scenario: Evolución de una decisión
 - **WHEN** se consulta un ADR
@@ -59,11 +59,11 @@ La guía de seguridad SHALL especificar controles de servidor y aislamiento por 
 - **THEN** se requieren herramientas autorizadas por usuario, confirmación explícita de escrituras, trazabilidad y protección contra instrucciones maliciosas, sin SQL arbitrario generado por el modelo
 
 ### Requirement: Plan incremental verificable
-La hoja de ruta SHALL separar plataforma, MVP industrial y ampliaciones con dependencias, historias de usuario, tareas y criterios de aceptación vinculados al flujo empresarial.
+La hoja de ruta SHALL distinguir la plataforma, el MVP inicial de clientes y el MVP industrial completo, indicando dependencias y referencias a historias, tareas y criterios de aceptación.
 
 #### Scenario: Revisión del límite del MVP
 - **WHEN** se recorre el flujo desde el alta hasta el cobro
-- **THEN** se incluyen terceros, clientes, contactos, direcciones, instalaciones, delegaciones, seguridad y auditoría en el MVP y se sitúan en fases posteriores los presupuestos, su aceptación, órdenes, técnicos, repuestos, finalización, factura simulada y cobro
+- **THEN** se incluyen terceros, clientes, contactos, direcciones, instalaciones, delegaciones, seguridad y auditoría en el MVP inicial de clientes y se sitúan en cambios posteriores del MVP industrial completo los presupuestos, su aceptación, órdenes, técnicos, repuestos, finalización, factura simulada y cobro
 
 #### Scenario: Preparación de una entrega
 - **WHEN** se planifica un cambio sensible

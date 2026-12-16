@@ -1,32 +1,39 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Atlas ERP es un proyecto formativo para un grupo industrial ficticio de España y Chile.
+  Venta, alquiler, instalación y mantenimiento de maquinaria y ascensores.
+  Usar AGENTS.md para el proceso y los controles de calidad. Consultar la matriz D01–D13
+  en initialize-project-foundation/design.md dentro de los cambios OpenSpec y, cuando
+  exista, su índice en docs/PROJECT.md. Distinguir planes de capacidades implementadas.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Arquitectura objetivo: monolito modular por dominios con Next.js App Router, React
+  y TypeScript estricto. Separar presentación, validación, casos de uso y persistencia.
+  Tailwind CSS, shadcn/ui, Zod, React Hook Form, TanStack Table y Recharts.
+  Supabase Auth, PostgreSQL, RLS y Storage. Docker, Vitest, Playwright, GitHub Actions
+  y Vercel. OpenAI API en una fase posterior. Verificar compatibilidad de versiones
+  estables al elegirlas y justificar dependencias adicionales.
+  Código, nombres de archivo e identificadores en inglés. Documentación funcional
+  e interfaz inicial en español. Ejemplos y pruebas solo con datos ficticios.
+  Validar sesión, sociedad, permisos y delegaciones en servidor y proteger datos con RLS.
+  Considerar reglas ES/CL, zonas horarias e importes exactos en EUR y CLP según el dominio.
+  El MVP de clientes es el primer hito del flujo industrial. Consultar D13 para sus límites.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - Explicar el problema, el valor para el usuario, el alcance, las exclusiones y las dependencias.
+    - Identificar capacidades nuevas o modificadas, impactos y decisiones relacionadas sin copiar los ADR.
+    - Distinguir acuerdos del propietario, recomendaciones y cuestiones pendientes. No ampliar el MVP implícitamente.
+  specs:
+    - Escribir requisitos observables en español con los encabezados OpenSpec y SHALL o MUST.
+    - Usar escenarios WHEN y THEN verificables, con casos positivos, negativos y límites pertinentes.
+    - Cubrir aislamiento entre sociedades y delegaciones y denegación de permisos cuando corresponda.
+    - Mantener aquí los criterios de aceptación y referenciar las reglas compartidas sin duplicarlas.
+  design:
+    - Explicar alternativas, consecuencias, límites de dominio, riesgos y mitigaciones. Enlazar ADR aplicables.
+    - Evaluar según el cambio autorización, RLS, privacidad, auditoría, integridad, concurrencia, idempotencia y reversión.
+    - Señalar las decisiones que requieren aprobación y la revisión de seguridad previa según AGENTS.md.
+  tasks:
+    - Agrupar tareas pequeñas por dependencias y relacionarlas con escenarios o entregables verificables.
+    - Incluir en cada tarea su comprobación y en el plan las pruebas y revisiones que correspondan según AGENTS.md.
+    - Prever sincronización documental, correcciones, regresiones y nueva revisión. No dar por ejecutado trabajo pendiente.

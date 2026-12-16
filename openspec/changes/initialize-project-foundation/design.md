@@ -2,13 +2,30 @@
 
 ## Context
 
-El repositorio contiene AGENTS.md y OpenSpec sin especificaciones consolidadas ni aplicación. El borrador add-customer-management es anterior a D05–D10. El objetivo formativo exige poder explicar por qué se eligió cada alternativa y detectar propuestas incompatibles.
+El repositorio contiene AGENTS.md y OpenSpec sin especificaciones consolidadas ni aplicación. La planificación de add-customer-management ya integra D05–D10, incluida la delegación principal con cero o más adicionales. El objetivo formativo exige poder explicar por qué se eligió cada alternativa y detectar propuestas incompatibles.
 
 ## Goals / Non-Goals
 
 La base permitirá revisar futuros cambios contra decisiones identificables. Quedan fuera el esquema físico, versiones concretas de paquetes, configuración de herramientas y ejecución de funcionalidades. La compatibilidad de versiones estables se comprobará al preparar el entorno.
 
 ## Decisions
+
+### Responsabilidad de cada documento
+
+| Referencia | Pregunta que responde |
+|---|---|
+| OpenSpec | ¿Qué comportamiento se exige y con qué escenarios se acepta? Los cambios en curso distinguen propuestas de especificaciones consolidadas. |
+| ADR | ¿Por qué se eligió una alternativa y qué consecuencias tiene? Referencia los requisitos afectados. |
+| README.md | ¿Por dónde empiezo y qué está disponible hoy? |
+| PROJECT.md | ¿Para quién se desarrolla, qué dominios hay y dónde se encuentra cada acuerdo? |
+| ARCHITECTURE.md | ¿Cómo cooperan los dominios, capas y herramientas? |
+| DATABASE.md | ¿Cómo se representan relaciones, cardinalidades e invariantes? |
+| SECURITY.md | ¿Qué amenazas cubre cada control y cómo se verifica? |
+| BUSINESS_RULES.md | ¿Qué significan los términos y reglas compartidas del negocio? Enlaza los escenarios de cada capacidad. |
+| ROADMAP.md | ¿En qué orden se entregan los hitos y qué dependencias tienen? Enlaza los cambios y sus tareas. |
+| AGENTS.md | ¿Qué proceso, revisiones y autorizaciones exige el proyecto? |
+
+Actualizar el contenido en su fuente y enlazarlo desde las demás. Por ejemplo, D07 se localiza en PROJECT, se justifica en el ADR 0007, se representa en DATABASE y se comprueba mediante los escenarios de clientes.
 
 ### Organización y trazabilidad
 
@@ -28,7 +45,7 @@ README.md será el índice. PROJECT.md contendrá la matriz D01–D13 con enlace
 | D10 Potencial, activo y archivado con restricciones comerciales futuras independientes | BUSINESS_RULES | 0010-customer-lifecycle |
 | D11 RBAC configurable y contexto | SECURITY | 0004-authorization-model |
 | D12 Auditoría híbrida, selectiva e incremental | SECURITY | 0011-audit-strategy |
-| D13 MVP industrial | ROADMAP | Frontera de entrega y dependencias |
+| D13 MVP inicial de clientes para el sector industrial | ROADMAP | Frontera de entrega y dependencias |
 
 ### Límites técnicos
 
@@ -48,7 +65,12 @@ SECURITY.md explicará cómo el servidor aporta contexto y la base garantiza la 
 
 ### Secuencia de entrega
 
-ROADMAP.md conectará fundamentos, entorno y calidad, plataforma, MVP industrial, ventas, operaciones, facturación simulada y cobros, informes y Atlas AI. Separar documentación de instalación permite revisar los límites antes de elegir versiones. Cada épica tendrá historias, dependencias, tareas y criterios verificables. El cambio de clientes requiere revisión posterior de identidad, delegaciones, instalaciones y estados antes de aplicarlo.
+La hoja de ruta situará primero la documentación, el entorno, la calidad y la plataforma. Después distinguirá dos hitos acumulativos.
+
+1. **MVP inicial de clientes (D13)**. Cubre terceros, clientes, contactos, direcciones, instalaciones, delegaciones, seguridad y auditoría. Una persona autorizada puede registrar al cliente y gestionar sus centros.
+2. **MVP industrial completo**. Integra el primer hito con los cambios posteriores necesarios para crear y aceptar un presupuesto, generar una orden, asignar un técnico, consumir repuestos, finalizar el servicio, emitir una factura simulada y registrar el cobro.
+
+El segundo hito describe el flujo objetivo. Cada ampliación requiere su propia aprobación. La gestión completa de proveedores, los bloqueos financieros, los informes avanzados y Atlas AI quedan fuera de D13. ROADMAP enlazará las historias, tareas y criterios de aceptación de OpenSpec conforme existan.
 
 ## Risks / Trade-offs
 

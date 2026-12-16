@@ -2,7 +2,7 @@
 
 ## Context
 
-D01–D13 de `initialize-project-foundation` orientan este MVP industrial. La plataforma y la aplicación siguen pendientes. Los nombres de permisos y mecanismos físicos son propuestas técnicas sujetas a revisión.
+D01–D13 de `initialize-project-foundation` orientan este MVP inicial de clientes (D13). La plataforma y la aplicación siguen pendientes. Los nombres de permisos y mecanismos físicos son propuestas técnicas sujetas a revisión.
 
 ## Goals / Non-Goals
 
@@ -30,7 +30,7 @@ En el monolito modular, las rutas App Router delegarán en casos de uso de ambos
 | customer_sites | Cliente, código único por sociedad, nombre, dirección, delegación responsable asignada al cliente, estado y versión |
 | site_contacts | Relación N:M de instalación y contacto del mismo tercero, función y como máximo un principal por instalación |
 
-Usar claves compuestas con sociedad y, según la relación, tercero y cliente. Cada instalación activa exige asignación vigente. Mantener historial de asignaciones retiradas sin que concedan acceso. Un índice único parcial limita a una principal y una comprobación diferida al cierre de transacción garantiza su existencia. Serializar cambios de asignación por cliente, validar origen y destino, y resolver instalaciones activas antes de retirar una delegación. Frente a una delegación única, este modelo permite servicio local sin duplicar la ficha.
+Usar claves compuestas con sociedad y, según la relación, tercero y cliente. Cada instalación activa exige asignación vigente. Mantener historial de asignaciones retiradas sin que concedan acceso. Un índice único parcial limita a una principal y una comprobación diferida al cierre de transacción garantiza su existencia. Serializar cambios de asignación por cliente, validar origen y destino, y resolver instalaciones activas antes de retirar una delegación. Varias delegaciones pueden prestar servicio sin duplicar la ficha.
 
 ### Autorización
 

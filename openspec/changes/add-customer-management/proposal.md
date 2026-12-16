@@ -17,12 +17,12 @@ El grupo industrial de España y Chile necesita identificar al tercero que contr
 
 ### New Capabilities
 
-- `customer-management` — MVP industrial de terceros, perfiles de cliente, contactos, direcciones, delegaciones e instalaciones.
+- `customer-management` — MVP inicial de clientes para el sector industrial (D13), con terceros, perfiles de cliente, contactos, direcciones, delegaciones, instalaciones, seguridad y auditoría.
 
 ### Modified Capabilities
 
 ## Impact
 
-El alcance sigue D01–D13 de `initialize-project-foundation`. Depende de la documentación y de una plataforma operativa con sesión, sociedades, delegaciones, membresías, autorización, auditoría e interfaz base. La propuesta documental no instala esa plataforma.
+El alcance sigue D01–D13 de `initialize-project-foundation`. Depende de la documentación y de una plataforma operativa con sesión, sociedades, delegaciones, membresías, autorización, auditoría e interfaz base. La propuesta documental no instala esa plataforma. El MVP industrial completo integrará esta cartera con el flujo de presupuesto a cobro mediante cambios posteriores.
 
 Afectará a los dominios de terceros y clientes del monolito, rutas de Next.js, persistencia PostgreSQL, políticas RLS y pruebas. Los futuros presupuestos podrán seleccionar potenciales y activos del ámbito permitido. Sin dependencias adicionales previstas.

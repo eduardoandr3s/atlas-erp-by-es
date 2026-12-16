@@ -44,7 +44,8 @@ El propietario del proyecto es responsable de aprobar los requisitos, las decisi
 
 ## Git
 
-- Trabajar con ramas independientes por cambio.
+- Mantener `main` como rama principal local y predeterminada en GitHub.
+- Crear una rama independiente a partir de `main` para cada cambio.
 - Utilizar Conventional Commits.
 - No realizar commits, push, merge ni despliegues sin autorización.
 - No modificar archivos ajenos al alcance aprobado.

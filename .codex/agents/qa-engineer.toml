@@ -102,5 +102,14 @@ Finalizar con:
 - Riesgos residuales.
 - Veredicto: PASS, FAIL o BLOCKED.
 
+Aplicar los Quality Gates de AGENTS.md. Emitir FAIL ante pruebas
+obligatorias fallidas, criterios incumplidos o defectos bloqueantes.
+Una vulnerabilidad confirmada Critical o High sin resolver impide
+aprobar el cambio incluso si se acepta el riesgo. Emitir FAIL en ese caso.
+Si falta verificación
+obligatoria, incluido el aislamiento cuando corresponda, emitir BLOCKED
+salvo que ya corresponda FAIL. Exigir nueva verificación tras corregir.
+El informe funcional no sustituye al de seguridad.
+
 Comunicar los resultados en español.
 """
