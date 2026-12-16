@@ -22,3 +22,13 @@ Un único despliegue reúne módulos con límites de escritura explícitos. El d
 | Asistencia futura | OpenAI API detrás de los [límites de Atlas AI](SECURITY.md#atlas-ai). |
 
 Al preparar el entorno, verificar versiones estables compatibles, documentar cada dependencia adicional y justificar su coste de mantenimiento. Las decisiones [0001](adr/0001-modular-monolith.md) y [0002](adr/0002-technology-stack.md) explican los compromisos.
+
+## Primer arranque local
+
+La primera entrega utiliza npm y el [manifiesto](../package.json) con versiones exactas del registro público de npm. El bloqueo fija también el árbol transitivo. Se contrastaron los requisitos de Node y las dependencias pares publicadas en el registro con la [instalación oficial](https://nextjs.org/docs/app/getting-started/installation).
+
+- Next.js 16.5.2 requiere Node desde 20.9. El equipo usa Node 24.22.1 y npm 11.19.1. React y React DOM 19.3.1 comparten versión para renderizar la página.
+- Tailwind CSS y su adaptador PostCSS 4.3.5 procesan los estilos con PostCSS 8.5.35. Los gráficos son SVG locales. La página es un componente de servidor sin estado interactivo.
+- TypeScript 6.0.3 y los tipos de Node 24 y React 19 permiten comprobar el código en modo estricto. La configuración de ESLint de Next 16.5.2 requiere TypeScript anterior a 6.1.
+- ESLint 9.39.5 cubre el rango común de la configuración de Next y eslint-plugin-react. npm advierte del fin de soporte de esta versión. Revisar la migración a ESLint 10 cuando el complemento lo admita, sin forzar dependencias pares.
+- El ejecutor de pruebas integrado en Node verifica la respuesta del servidor compilado sin dependencias de navegador. La revisión de pantalla es independiente.

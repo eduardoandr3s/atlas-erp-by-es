@@ -1,6 +1,6 @@
 # ADR 0001 · Monolito modular
 
-**Estado** — Decisión aprobada (D02). Implementación pendiente.
+**Estado** — Decisión aprobada (D02). Arranque web aprobado. Los módulos de negocio siguen pendientes.
 
 ## Contexto
 

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" fill="none">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#d7e0e1"/>
+    </pattern>
+    <pattern id="ribs" width="7" height="9" patternUnits="userSpaceOnUse">
+      <path d="M1 0v9" stroke="#99b1bc" stroke-width=".8"/>
+    </pattern>
+    <g id="bay" stroke="#17374e" stroke-linejoin="round" stroke-width="1.7">
+      <path fill="#dce7ea" d="M0 0l168-84 84 78-168 84z"/>
+      <path fill="url(#ribs)" d="M0 0l168-84 84 78-168 84z"/>
+      <path fill="#fcfcf8" d="M0 0l84 78v77L0 113z"/>
+      <path fill="#294a60" d="M10 40l64 32v19L10 59z"/>
+      <path stroke="#f7f8f6" d="M26 48v19m16-11v19m16-11v19"/>
+      <path d="M10 113V72l64 32v41M16 116V81l52 26v35"/>
+      <path stroke="#91a9b5" d="M17 89l50 25m-50-17 50 25m-50-17 50 25"/>
+    </g>
+    <g id="stack" stroke="#17374e" stroke-width="1.6">
+      <path d="M-19 0l6-145h26L19 0z" fill="#fcfcf8"/>
+      <path fill="#f0642c" stroke="none" d="M-14-141q14 6 28 0v16q-14 6-28 0zm-1 35q15 6 30 0v16q-15 6-30 0z"/>
+      <path d="M5-141L7 0H19L13-141" fill="#17374e" opacity=".19" stroke="none"/>
+      <ellipse cy="-145" rx="13" ry="4" fill="#456275"/>
+    </g>
+  </defs>
+  <rect x="32" y="32" width="544" height="416" fill="url(#grid)"/>
+  <circle cx="380" cy="170" r="115" fill="#fa7138"/>
+  <path stroke="#90a6b0" stroke-dasharray="4 5" d="M25 343l482-241M323 470V260M36 281l369 185m-247 0 409-205"/>
+  <path stroke="#547485" d="M25 64h14m-7-7v14m505 25h14m-7-7v14M57 416h14m-7-7v14m473-46h14m-7-7v14"/>
+  <path fill="#d6e2e4" d="M60 315l235-118 275 138-235 118z"/>
+  <g stroke="#17374e" stroke-width="1.7" stroke-linejoin="round">
+    <path d="M52 302l211-106 278 139-211 106z" fill="#fdfcf8"/>
+    <path d="M52 302v9l278 139v-9z" fill="#cedce1"/>
+    <path d="M330 441v9l211-106v-9z" fill="#537086"/>
+  </g>
+  <use href="#stack" x="202" y="249"/>
+  <use href="#stack" x="252" y="224"/>
+  <use href="#bay" x="84" y="182"/>
+  <use href="#bay" x="168" y="224"/>
+  <use href="#bay" x="252" y="266"/>
+  <g transform="translate(336 344) skewY(-26.565)" stroke="#17374e" stroke-width="1.7">
+    <path fill="#abc2cc" d="M0 0h168v77H0z"/>
+    <path fill="url(#ribs)" d="M0 0h168v77H0z"/>
+    <path fill="#294a60" d="M10 6h148v19H10z"/>
+    <path stroke="#bcd0d6" d="M29 6v19M48 6v19M67 6v19M86 6v19M105 6v19M124 6v19M143 6v19"/>
+    <path fill="#ed6028" d="M24 77V37h27v40z"/>
+    <path fill="#395b70" d="M80 77V33h68v44z"/>
+    <path stroke="#9bb6c3" d="M81 42h66m-66 9h66m-66 9h66m-66 9h66"/>
+  </g>
+</svg>
