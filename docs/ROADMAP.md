@@ -1,0 +1,33 @@
+# Hoja de ruta
+
+Los hitos son acumulativos. Solo esta entrega documental está en revisión. Cada fase posterior requiere propuesta y aprobación propias. Las historias siguientes orientan la planificación. Los criterios verificables residen en los cambios OpenSpec enlazados.
+
+## Hitos y dependencias
+
+| Orden | Épica e historia | Dependencia y evidencia esperada |
+|---|---|---|
+| 0 | Como responsable técnico quiero localizar y defender cada decisión. | [Fundamentos](../openspec/changes/initialize-project-foundation/proposal.md), [tareas](../openspec/changes/initialize-project-foundation/tasks.md) y [aceptación documental](../openspec/changes/initialize-project-foundation/specs/project-foundation/spec.md). |
+| 1 | Como desarrollador quiero reproducir el entorno y las comprobaciones. | Tras los fundamentos, planificar versiones, entorno local, Docker y CI. Demostrar instalación reproducible y controles desde una copia limpia. |
+| 2 | Como administrador quiero otorgar acceso limitado a una sociedad y sus delegaciones. | Con entorno operativo, verificar sesión, membresías, roles, RLS, auditoría y navegación con dos sociedades ficticias y revocación. |
+| 3 | Como comercial quiero registrar al cliente y sus centros autorizados. | Requiere plataforma. [Alcance de clientes](../openspec/changes/add-customer-management/proposal.md), [historias y tareas](../openspec/changes/add-customer-management/tasks.md) y [escenarios](../openspec/changes/add-customer-management/specs/customer-management/spec.md). |
+| 4 | Como comercial quiero presupuestar y registrar la aceptación. | Requiere cartera y catálogo. Planificar productos, presupuestos y pedidos y demostrar el vínculo entre oferta y aceptación. |
+| 5 | Como coordinador quiero convertir la aceptación en trabajo verificable. | Requiere ventas e inventario. Planificar equipos, almacenes, órdenes y mantenimiento. Seguir técnico, repuestos y cierre. |
+| 6 | Como responsable de cobros quiero conciliar un servicio finalizado. | Requiere servicio y reglas del documento. Demostrar trazabilidad entre cierre, factura simulada y cobro. |
+
+## Frontera del producto
+
+**MVP inicial de clientes (D13), hasta el hito 3.** Terceros, clientes, contactos, direcciones, instalaciones, delegaciones, seguridad y auditoría. La evidencia final del hito será gestionar una cartera y sus centros con visibilidad restringida.
+
+**MVP industrial completo, hasta el hito 6.** Desde ese cliente, crear un presupuesto, aceptarlo, generar una orden de trabajo, asignar un técnico, consumir repuestos, finalizar el servicio, emitir una factura simulada y registrar el cobro. El recorrido debe poder reconstruirse sin duplicar movimientos por reintentos.
+
+La gestión completa de proveedores y compras, contratos de alquiler, restricciones financieras, informes y Atlas AI tendrán planificación propia. Las fechas y el orden de esas ampliaciones quedan abiertos. Enlazar aquí cada futura propuesta cuando exista.
+
+## Calidad
+
+Seguir [AGENTS.md](../AGENTS.md). Esta secuencia explica cómo preparar la evidencia de entrega.
+
+1. Identificar requisitos y ADR afectados, riesgos, archivos y criterios de aceptación. Obtener aprobación del propietario. Antes de implementar cambios sensibles solicitar revisión de diseño a `security_reviewer` y resolver riesgos relevantes.
+2. En entregas de software ejecutar lint, typecheck, pruebas unitarias con Vitest, integración con PostgreSQL y RLS, recorridos Playwright, seguridad y análisis de dependencias según corresponda. Incluir escenarios positivos y negativos, aislamiento entre sociedades y delegaciones, revocación y concurrencia.
+3. Tras las comprobaciones iniciales, solicitar en paralelo revisión independiente a `qa_engineer` y `security_reviewer`. Consolidar evidencias, corregir hallazgos confirmados, incorporar regresiones y solicitar nueva revisión.
+4. Vincular cada criterio con su evidencia. En documentación verificar enlaces, trazabilidad, inventario, vigencia de las afirmaciones y validación estricta OpenSpec. Distinguir comprobaciones no aplicables de verificaciones pendientes.
+5. Aplicar los criterios de bloqueo de AGENTS.md, incluidas vulnerabilidades Critical o High sin resolver. Sincronizar guías y ADR afectados y presentar resultados y limitaciones al propietario. El cierre y el archivo requieren validación y autorización.
