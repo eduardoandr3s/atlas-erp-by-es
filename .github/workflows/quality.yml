@@ -50,7 +50,8 @@ jobs:
       - name: Resolver versiones de Node y npm
         id: toolchain
         run: |
-          version_pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
+          # Dígitos ASCII explícitos: un rango [0-9] depende del locale y admitiría otros dígitos Unicode.
+          version_pattern='^[0123456789]+\.[0123456789]+\.[0123456789]+$'
           node_version="$(< .nvmrc)"
           package_manager="$(jq -r '.packageManager // empty' package.json)"
           npm_version="${package_manager#npm@}"
@@ -90,6 +91,10 @@ jobs:
             exit 1
           fi
 
+      # Audita el bloqueo antes de instalar para no ejecutar código de dependencias con avisos graves.
+      - name: Auditar dependencias
+        run: npm audit --package-lock-only --audit-level=high --include=dev --registry=https://registry.npmjs.org/
+
       - name: Instalar dependencias desde el bloqueo
         run: npm ci --no-audit
 
@@ -101,9 +106,6 @@ jobs:
 
       - name: Validar especificaciones OpenSpec
         run: npm run validate:specs
-
-      - name: Auditar dependencias
-        run: npm audit --audit-level=high --include=dev --registry=https://registry.npmjs.org/
 
       - name: Lint
         run: npm run lint
