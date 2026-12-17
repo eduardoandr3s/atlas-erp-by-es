@@ -19,8 +19,15 @@ Cancelar solo ejecuciones obsoletas de la misma PR mediante un grupo por número
 ### Entorno y controles
 
 1. Obtener la revisión del evento e identificar su SHA en el registro. Resolver Node desde [.nvmrc](../../../.nvmrc) y npm desde el campo `packageManager` del [manifiesto](../../../package.json). Comprobar y registrar versiones efectivas. Validar el formato y usar solo versiones exactas antes de interpolar datos del repositorio en comandos. Validar la cadena completa en bash, no línea a línea, escribir salidas del paso solo tras validarlas, pasar los valores a los comandos mediante variables de entorno y ejecutar bash con `pipefail`.
-2. Auditar el bloqueo con `npm audit --package-lock-only --audit-level=high` antes de instalar, para que una dependencia con avisos graves se detenga sin ejecutar su código. Incluir dependencias de desarrollo. [El umbral de npm](https://docs.npmjs.com/cli/v11/commands/npm-audit/) determina la salida de error. Conservar avisos menores para evaluación y fallar si la auditoría no se puede completar. No ejecutar correcciones automáticas.
-3. Ejecutar `npm ci` con dependencias de desarrollo, comprobar el árbol instalado con `npm ls --all` y verificar que el bloqueo permanece intacto. `npm ci` acepta un bloqueo que no refleja un override del manifiesto; `npm ls --all` lo rechaza. Incorporar `@fission-ai/openspec@1.13.1` exacto como devDependency y un script `npm run validate:specs` con `openspec validate --all --strict`. El paquete publicado requiere Node >=20.19.0. La versión local con bloqueo evita resolver el CLI global o descargar versiones flotantes en cada ejecución. Ver [override de cross-spawn](#override-de-cross-spawn).
+2. Antes de ejecutar ningún comando npm, comprobar con jq que el bloqueo describe exactamente lo que se instalará. La auditoría evalúa el nombre y la versión escritos en el bloqueo, y `npm ci` instala en la ruta de cada clave el tarball de `resolved` verificando solo su integridad, así que sin control un bloqueo podría declarar una versión y descargar otra. [La regla](../../../.github/scripts/check-lockfile-sources.jq) se invoca desde [un script](../../../.github/scripts/check-lockfile-sources.sh) que comparten el flujo y la secuencia local, y exige:
+   - un único documento JSON con lockfileVersion 3;
+   - claves `node_modules/<nombre>`, anidables, con nombres de npm y versiones semver, para que la URL construida no pueda normalizarse hacia otro tarball;
+   - `resolved` igual a la URL de `registry.npmjs.org` para el nombre de la ruta y la versión, e integridad sha512;
+   - ninguna entrada con `name`, `link` o `hasShrinkwrap`, lo que rechaza alias, enlaces, workspaces y subárboles que npm sustituiría;
+   - ningún `npm-shrinkwrap.json`, `yarn.lock` ni `.npmrc` en el repositorio, porque sustituirían el bloqueo, completarían el origen de las entradas sin `resolved` o cambiarían el registro, el proxy o la caché.
+
+   Una dependencia empaquetada anidada solo se acepta sin `resolved` ni `integrity`: npm la toma del tarball verificado de su paquete o, si falta en él, la descarga del registro por nombre y versión. Después, auditar el bloqueo con `npm audit --package-lock-only --audit-level=high` antes de instalar, para que una dependencia con avisos graves se detenga sin ejecutar su código. Incluir dependencias de desarrollo. [El umbral de npm](https://docs.npmjs.com/cli/v11/commands/npm-audit/) determina la salida de error. Conservar avisos menores para evaluación y fallar si la auditoría no se puede completar. No ejecutar correcciones automáticas.
+3. Ejecutar `npm ci --prefer-online` contra el registro público con dependencias de desarrollo, comprobar el árbol instalado con `npm ls --all` y verificar que el bloqueo permanece intacto. La regla solo valida el formato de la integridad. Con `--prefer-online`, npm obtiene cada tarball por su URL en lugar de tomar de la caché cualquier contenido con esa integridad, así que una integridad ajena falla con EINTEGRITY aunque la caché esté caliente. `npm ci` acepta un bloqueo que no refleja un override del manifiesto; `npm ls --all` lo rechaza. Incorporar `@fission-ai/openspec@1.13.1` exacto como devDependency y un script `npm run validate:specs` con `openspec validate --all --strict`. El paquete publicado requiere Node >=20.19.0. La versión local con bloqueo evita resolver el CLI global o descargar versiones flotantes en cada ejecución. Ver [override de cross-spawn](#override-de-cross-spawn).
 4. Ejecutar el script de especificaciones en un paso propio y después `npm run lint`, `npm run typecheck`, `npm run build` y `npm test` con el mismo árbol de trabajo. Reutilizar [la prueba HTTP](../../../tests/smoke.test.mjs) que controla su servidor. El puerto 3100 queda reservado para uso local manual. Al terminar, comprobar de nuevo que el manifiesto y el bloqueo no han cambiado.
 
 ### Override de cross-spawn
@@ -39,6 +46,7 @@ Tratar el código de PR y los scripts npm como no confiables. Solicitar solo `co
 
 ## Risks / Trade-offs
 
+- La regla de origen del bloqueo solo admite el registro público de npm. Adoptar un registro privado, dependencias de git, alias, workspaces o un `.npmrc` exige ajustarla en el mismo cambio. No comprueba qué versión empaqueta realmente un paquete publicado con dependencias empaquetadas.
 - Una caída del registro deja la auditoría pendiente. Reintentar tras recuperar el servicio y conservar la evidencia del fallo.
 - El resultado puede variar al publicarse nuevos avisos aunque el bloqueo sea idéntico. Revisar el aviso original antes de cambiar dependencias. El fin de soporte de ESLint 9 sigue documentado en [arquitectura](../../../docs/ARCHITECTURE.md).
 - Una ejecución verde no demuestra aislamiento multiempresa ni reemplaza la revisión del propio flujo. Solicitar revisión previa de seguridad del diseño y comprobar permisos efectivos al implementar.
@@ -64,3 +72,24 @@ Tras implementar, qa_engineer y security_reviewer revisaron en paralelo y ambos 
 - SEC-IMPL-01. El rango `[0-9]` de bash depende del locale y admitía dígitos no ASCII. Se usan dígitos ASCII explícitos.
 - SEC-IMPL-02. La auditoría se ejecutaba después de instalar y de ejecutar OpenSpec. El propietario aprobó auditar el bloqueo antes de instalar.
 - SEC-IMPL-03. La lista de revisión manual de SR-04 omitía `.npmrc` y la configuración de Next.js, PostCSS y OpenSpec. Se completa.
+
+En la nueva verificación de las correcciones, ambos revisores emitieron PASS. QA señaló dos imprecisiones Low de texto, QA-06 y QA-07, ya corregidas. Seguridad señaló un hallazgo Low previo a las correcciones:
+
+- SEC-IMPL-04. Ni la auditoría ni `npm ls --all` comprueban que la versión del bloqueo corresponda al tarball de `resolved`. En una copia aislada, una entrada `cross-spawn` con versión 7.1.2 y tarball e integridad de la 7.0.6 superó la auditoría y `npm ls --all`, y `npm ci` instaló la 7.0.6. El propietario aprobó añadir la regla de origen descrita en [entorno y controles](#entorno-y-controles) en lugar de registrarlo como riesgo residual.
+
+La relectura de la primera versión de la regla terminó en FAIL de ambos revisores, sin hallazgos Critical ni High. Ambos reprodujeron dos evasiones con el flujo en verde y la 7.0.6 instalada, y el implementador las confirmó en una copia propia. Se resolvieron así:
+
+- SEC-IMPL-06 y QA-08, Medium. La exclusión de las dependencias empaquetadas anidadas se fiaba del bloqueo: si el tarball del padre no las contiene, npm las descarga de su `resolved`. Ahora solo se aceptan sin `resolved` ni `integrity`.
+- SEC-IMPL-05 y QA-09, Low para seguridad y Medium para QA, que prevalece. La auditoría agrupa por el campo `name` y la instalación usa la ruta. Ahora se rechaza cualquier entrada con `name`.
+- SEC-IMPL-07 y QA-10, Low. Un `.npmrc` podía redirigir el registro o la caché, y una caché caliente aceptaba una integridad ajena. Ahora se rechaza `.npmrc`, `npm ci` usa `--prefer-online` y el registro público explícito, y la comprobación se adelanta a cualquier comando npm.
+- SEC-IMPL-08, Low. Se rechaza `hasShrinkwrap`, que haría a npm sustituir un subárbol por el del tarball.
+- SEC-IMPL-09 y QA-11, Low. La regla ancla con `\A` y `\z`, valida la forma de cada clave, rechaza `link`, exige un único documento JSON con `jq -n` e imprime las claves con `tojson`.
+- SEC-IMPL-10, QA-12 y QA-13, Low. Se corrige la documentación que exageraba el control, el script común informa de cada rechazo y la evidencia se actualiza.
+
+En la siguiente verificación, QA emitió PASS con dos imprecisiones Low de texto, QA-13 residual y QA-14, ya corregidas. Seguridad emitió FAIL por un hallazgo nuevo, confirmado también por el implementador:
+
+- SEC-IMPL-11, Medium. npm lee `yarn.lock` aunque exista `package-lock.json` y completa con él `resolved` e `integrity` de las entradas que no los tienen, que son justo las dependencias empaquetadas anidadas que admite la regla. Con una entrada así y un `yarn.lock` de pocas líneas, el flujo quedaba en verde con la 7.0.6 instalada, incluso con `--prefer-online`. Ahora el script rechaza `yarn.lock`.
+
+En la verificación de esa corrección, QA emitió PASS y seguridad dio por cerrados SEC-IMPL-04 a SEC-IMPL-11, pero mantuvo FAIL por un hallazgo nuevo, también reproducido por el implementador:
+
+- SEC-IMPL-12, Low, pendiente. Una especificación de `package.json` que no procede del registro, como una URL en `overrides` o en una dependencia, hace que `npm ci` vuelva a resolver esa arista e instale otro contenido sin tocar el bloqueo. Mientras siga abierto, lo auditado no es necesariamente lo instalado. El propietario eligió comprobar también el manifiesto antes de npm, admitiendo solo versiones, rangos y etiquetas del registro, y dejar escrito que el control automático cubre el bloqueo y el manifiesto.

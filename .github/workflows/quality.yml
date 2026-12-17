@@ -66,6 +66,13 @@ jobs:
           echo "node=${node_version}" >> "${GITHUB_OUTPUT}"
           echo "npm=${npm_version}" >> "${GITHUB_OUTPUT}"
 
+      # Antes de ejecutar npm: la auditoría lee nombre y versión del bloqueo y npm ci instala el tarball
+      # de `resolved`. Exigir que coincidan con el registro público hace que lo auditado sea lo instalado.
+      - name: Verificar el origen del bloqueo
+        run: |
+          jq --version
+          bash .github/scripts/check-lockfile-sources.sh
+
       - name: Preparar Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -96,7 +103,8 @@ jobs:
         run: npm audit --package-lock-only --audit-level=high --include=dev --registry=https://registry.npmjs.org/
 
       - name: Instalar dependencias desde el bloqueo
-        run: npm ci --no-audit
+        # --prefer-online obtiene cada tarball por su URL, revalidada con el registro, en lugar de tomar de la caché cualquier contenido con esa integridad.
+        run: npm ci --no-audit --prefer-online --registry=https://registry.npmjs.org/
 
       - name: Comprobar el árbol de dependencias
         run: npm ls --all > /dev/null
