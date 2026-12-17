@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. La base de datos, la autenticación, los módulos empresariales y la integración continua siguen pendientes. Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
+**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. La base de datos, la autenticación y los módulos empresariales siguen pendientes. Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
 
 ## Arranque desde una copia limpia
 
@@ -28,6 +28,36 @@ La comprobación de tipos genera primero los tipos de rutas de Next.js. La prueb
 
 Si npm ci detecta discrepancias, revisa el manifiesto y el bloqueo juntos. No omitas los controles de dependencias. Consulta [versiones y limitaciones](docs/ARCHITECTURE.md#primer-arranque-local).
 
+## Integración continua
+
+El flujo [`quality`](.github/workflows/quality.yml) de GitHub Actions se ejecuta al abrir, reabrir o actualizar una PR hacia `main` y en cada push a `main`, también cuando solo cambia documentación. Usa las versiones de `.nvmrc` y `packageManager` y permisos de solo lectura. No recibe secretos del repositorio, solo el token automático de lectura de GitHub. Una revisión nueva de la misma PR cancela la ejecución anterior. Los pushes a `main` no se cancelan entre sí.
+
+Para reproducirlo en local, con las mismas versiones, `jq` instalado y sin cambios pendientes en el manifiesto ni en el bloqueo, ejecuta en orden
+
+```sh
+bash .github/scripts/check-lockfile-sources.sh
+npm audit --package-lock-only --audit-level=high --include=dev --registry=https://registry.npmjs.org/
+npm ci --prefer-online --registry=https://registry.npmjs.org/
+npm ls --all > /dev/null
+git diff --exit-code HEAD -- package.json package-lock.json
+npm run validate:specs
+npm run lint
+npm run typecheck
+npm run build
+npm test
+git diff --exit-code HEAD -- package.json package-lock.json
+```
+
+**Leer un fallo.** En la pestaña Actions, abre la ejecución y el trabajo `quality`. El registro muestra el evento y el SHA probado. En una PR es la fusión propuesta con `main` y también aparece el SHA de cabecera. El primer paso en rojo es la causa. Los siguientes quedan omitidos y no cuentan como superados. Una ejecución cancelada o pendiente no acredita la revisión.
+
+- Versiones de Node y npm: `.nvmrc` debe contener solo una versión X.Y.Z y `packageManager` debe tener el formato `npm@X.Y.Z`. El mensaje de error indica el archivo.
+- Origen del bloqueo: se comprueba antes de cualquier comando npm. Falla si existe `npm-shrinkwrap.json`, `yarn.lock` o `.npmrc`, o si alguna entrada de `package-lock.json` no tiene la URL `resolved` del registro público para su ruta y versión, carece de integridad sha512 o usa `name`, `link` o `hasShrinkwrap`. El registro lista las claves afectadas. Suele indicar un bloqueo editado a mano o generado contra otro registro: regenéralo con npm 11.19.1 y revisa el diff antes de subirlo. Un bloqueo ausente, vacío o con JSON inválido también falla aquí.
+- Instalación, árbol de dependencias o bloqueo: con `EUSAGE`, `ELSPROBLEMS` o un bloqueo modificado, el manifiesto y el bloqueo no concuerdan. Con `EINTEGRITY`, la integridad de una entrada no corresponde al tarball publicado: no regeneres el bloqueo a ciegas y revisa quién cambió esa entrada. Regenera el bloqueo solo con npm 11.19.1, como se explica en [integración continua](docs/ARCHITECTURE.md#integración-continua). Ante errores de red o del registro, como `ECONNRESET` o respuestas 5xx, reintenta sin tocar el bloqueo.
+- Auditoría: hay avisos High o Critical o el registro no respondió. Revisa el aviso original antes de cambiar dependencias y no uses `npm audit fix --force`. Si falló el registro, reintenta cuando se recupere.
+- Resto de pasos: repite su comando en local.
+
+**Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario.
+
 ## Rutas de lectura
 
 | Objetivo | Punto de entrada |
@@ -40,12 +70,13 @@ Si npm ci detecta discrepancias, revisa el manifiesto y el bloqueo juntos. No om
 
 ## Trabajar con las propuestas
 
-Con OpenSpec CLI disponible, estas consultas permiten revisar la planificación desde la raíz.
+`npm ci` instala el CLI de OpenSpec como dependencia de desarrollo. Estas consultas permiten revisar la planificación desde la raíz sin instalación global. La opción `--no` impide que npx descargue un paquete distinto si falta el local.
 
 ```sh
-openspec list --json
-openspec validate project-foundation --type spec --strict
-openspec validate add-customer-management --strict
+npm run validate:specs
+npx --no -- openspec list --json
+npx --no -- openspec validate project-foundation --type spec --strict
+npx --no -- openspec validate add-customer-management --strict
 ```
 
 La validación comprueba los artefactos de planificación. El comportamiento de los módulos se demostrará con pruebas cuando se implementen.
