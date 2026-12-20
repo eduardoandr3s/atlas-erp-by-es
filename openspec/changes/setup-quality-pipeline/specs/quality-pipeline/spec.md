@@ -37,7 +37,11 @@ El sistema SHALL preparar un entorno limpio con las versiones declaradas, instal
 - **THEN** se identifica el paso fallido, el resultado global es fallido y los pasos omitidos no cuentan como superados
 
 ### Requirement: Auditoría y permisos mínimos
-La ejecución SHALL operar sin secretos de aplicación, despliegue o escritura, sin persistir credenciales de Git y con acceso al contenido de solo lectura. El control de dependencias SHALL impedir un resultado satisfactorio con vulnerabilidades High o Critical, si la auditoría queda incompleta o si algún paquete del bloqueo no se puede vincular a la versión publicada que declara.
+La ejecución SHALL operar sin secretos de aplicación, despliegue o escritura, sin persistir credenciales de Git y con acceso al contenido de solo lectura. El control de dependencias SHALL impedir un resultado satisfactorio con vulnerabilidades High o Critical, si la auditoría queda incompleta, si el manifiesto permite orígenes externos o si algún paquete del bloqueo no se puede vincular a la versión publicada que declara.
+
+#### Scenario: Origen del manifiesto no verificable
+- **WHEN** package.json contiene una dependencia o un override ajeno al registro, incluso anidado, o una sección de dependencias u overrides con estructura inválida
+- **THEN** la ejecución falla antes de ejecutar npm e identifica la sección afectada sin imprimir el valor rechazado
 
 #### Scenario: Origen del bloqueo no verificable
 - **WHEN** una entrada del bloqueo declara un nombre o una versión distintos de los que descarga, procede de un origen distinto del registro público o carece de integridad sha512, o el repositorio incluye un `npm-shrinkwrap.json`, un `yarn.lock` o un `.npmrc` que cambiarían lo que se instala

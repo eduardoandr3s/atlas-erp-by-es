@@ -66,9 +66,8 @@ jobs:
           echo "node=${node_version}" >> "${GITHUB_OUTPUT}"
           echo "npm=${npm_version}" >> "${GITHUB_OUTPUT}"
 
-      # Antes de ejecutar npm: la auditoría lee nombre y versión del bloqueo y npm ci instala el tarball
-      # de `resolved`. Exigir que coincidan con el registro público hace que lo auditado sea lo instalado.
-      - name: Verificar el origen del bloqueo
+      # El manifiesto puede cambiar el origen incluso con un bloqueo válido.
+      - name: Verificar el origen del bloqueo y del manifiesto
         run: |
           jq --version
           bash .github/scripts/check-lockfile-sources.sh

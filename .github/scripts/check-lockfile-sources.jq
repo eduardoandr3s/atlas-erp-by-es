@@ -1,8 +1,5 @@
 # Vincula cada paquete de package-lock.json con la versión publicada que declara.
-# npm audit --package-lock-only evalúa el nombre y la versión escritos en el bloqueo, mientras que
-# npm ci instala en la ruta de la clave el tarball de `resolved` y solo comprueba su `integrity`.
-# Exigir la URL del registro público para ese nombre y esa versión, con un hash sha512, hace que
-# lo auditado sea lo instalado.
+# Comprueba URL e integridad declaradas en el bloqueo. El script común valida por separado el manifiesto.
 #
 # Uso: jq -n -f .github/scripts/check-lockfile-sources.jq package-lock.json
 # Sin salida y código 0 si el bloqueo es válido. Código 1 con la causa en stderr si no lo es.

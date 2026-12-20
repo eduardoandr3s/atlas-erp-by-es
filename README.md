@@ -35,9 +35,10 @@ El flujo [`quality`](.github/workflows/quality.yml) de GitHub Actions se ejecuta
 Para reproducirlo en local, con las mismas versiones, `jq` instalado y sin cambios pendientes en el manifiesto ni en el bloqueo, ejecuta en orden
 
 ```sh
+# Comprueba package-lock.json y package.json antes de npm
 bash .github/scripts/check-lockfile-sources.sh
 npm audit --package-lock-only --audit-level=high --include=dev --registry=https://registry.npmjs.org/
-npm ci --prefer-online --registry=https://registry.npmjs.org/
+npm ci --no-audit --prefer-online --registry=https://registry.npmjs.org/
 npm ls --all > /dev/null
 git diff --exit-code HEAD -- package.json package-lock.json
 npm run validate:specs
@@ -51,6 +52,7 @@ git diff --exit-code HEAD -- package.json package-lock.json
 **Leer un fallo.** En la pestaña Actions, abre la ejecución y el trabajo `quality`. El registro muestra el evento y el SHA probado. En una PR es la fusión propuesta con `main` y también aparece el SHA de cabecera. El primer paso en rojo es la causa. Los siguientes quedan omitidos y no cuentan como superados. Una ejecución cancelada o pendiente no acredita la revisión.
 
 - Versiones de Node y npm: `.nvmrc` debe contener solo una versión X.Y.Z y `packageManager` debe tener el formato `npm@X.Y.Z`. El mensaje de error indica el archivo.
+- Manifiesto. Si falla `package.json`, revisa la ruta indicada. Usa versiones, rangos o etiquetas del registro en las cuatro secciones de dependencias y en los `overrides`. Estos últimos admiten también referencias como `$ref`. Las URL, rutas, tarballs, alias y repositorios git pueden cambiar lo que instala npm aunque el bloqueo siga intacto. Ejecuta `bash tests/manifest-sources.sh` para comprobar la regla.
 - Origen del bloqueo: se comprueba antes de cualquier comando npm. Falla si existe `npm-shrinkwrap.json`, `yarn.lock` o `.npmrc`, o si alguna entrada de `package-lock.json` no tiene la URL `resolved` del registro público para su ruta y versión, carece de integridad sha512 o usa `name`, `link` o `hasShrinkwrap`. El registro lista las claves afectadas. Suele indicar un bloqueo editado a mano o generado contra otro registro: regenéralo con npm 11.19.1 y revisa el diff antes de subirlo. Un bloqueo ausente, vacío o con JSON inválido también falla aquí.
 - Instalación, árbol de dependencias o bloqueo: con `EUSAGE`, `ELSPROBLEMS` o un bloqueo modificado, el manifiesto y el bloqueo no concuerdan. Con `EINTEGRITY`, la integridad de una entrada no corresponde al tarball publicado: no regeneres el bloqueo a ciegas y revisa quién cambió esa entrada. Regenera el bloqueo solo con npm 11.19.1, como se explica en [integración continua](docs/ARCHITECTURE.md#integración-continua). Ante errores de red o del registro, como `ECONNRESET` o respuestas 5xx, reintenta sin tocar el bloqueo.
 - Auditoría: hay avisos High o Critical o el registro no respondió. Revisa el aviso original antes de cambiar dependencias y no uses `npm audit fix --force`. Si falló el registro, reintenta cuando se recupere.

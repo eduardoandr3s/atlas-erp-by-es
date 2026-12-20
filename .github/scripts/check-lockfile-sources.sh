@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Comprueba que npm ci instalará solo lo que describe package-lock.json y desde el registro público.
+# Comprueba los orígenes declarados en el manifiesto y en el bloqueo antes de npm.
 # Uso, desde la raíz del repositorio y antes de cualquier otro comando npm:
 #   bash .github/scripts/check-lockfile-sources.sh
 set -euo pipefail
@@ -16,5 +16,10 @@ done
 
 if ! jq -n -f .github/scripts/check-lockfile-sources.jq package-lock.json; then
   echo "::error file=package-lock.json::No se pudo vincular el bloqueo con versiones del registro público de npm. La causa aparece justo encima."
+  exit 1
+fi
+
+if ! jq -n -f .github/scripts/check-manifest-sources.jq package.json; then
+  echo "::error file=package.json::Revisa las dependencias y overrides del manifiesto. Solo se admite el registro público de npm."
   exit 1
 fi

@@ -11,12 +11,12 @@
 - [x] 2.2 Fijar acciones por SHA completo y configurar lectura mínima, checkout sin credenciales persistentes y entorno Node/npm del repositorio. Contrastar referencias oficiales, permisos y versiones efectivas sin imprimir secretos. Probar el rechazo de versiones vacías, multilínea o con prefijo.
 - [x] 2.3 Añadir instalación limpia, validación de especificaciones y auditoría con umbral High. Probar bloqueo inconsistente, override sin aplicar al bloqueo, informe grave y servicio no disponible en entorno controlado sin incorporar dependencias vulnerables al proyecto.
 - [x] 2.4 Encadenar lint, typecheck, build y prueba HTTP. Comprobar el recorrido local desde cero y repetir con un error de tipos aislado para confirmar salida no satisfactoria.
-- [x] 2.5 Por SEC-IMPL-04, comprobar antes de cualquier comando npm que cada paquete del bloqueo procede del registro público con la URL de su ruta y versión e integridad sha512, sin alias, enlaces ni `hasShrinkwrap`, y rechazar `npm-shrinkwrap.json`, `yarn.lock` y `.npmrc`. Instalar con `--prefer-online`. Probar el bloqueo actual, variantes manipuladas y el recorrido completo.
+- [x] 2.5 Por SEC-IMPL-12, validar también los orígenes del manifiesto y probar dependencias y overrides externos. Por SEC-IMPL-04, comprobar antes de cualquier comando npm que cada paquete del bloqueo procede del registro público con la URL de su ruta y versión e integridad sha512, sin alias, enlaces ni `hasShrinkwrap`, y rechazar `npm-shrinkwrap.json`, `yarn.lock` y `.npmrc`. Instalar con `--prefer-online`. Probar el bloqueo actual, variantes manipuladas y el recorrido completo.
 
 ## 3. Evidencia y entrega
 
 - [x] 3.1 Actualizar README y ROADMAP con ejecución local equivalente, lectura de fallos y límites de la automatización. Verificar enlaces, vigencia de ADR y validación estricta de todos los elementos OpenSpec.
-- [ ] 3.2 Tras controles iniciales solicitar revisiones independientes de QA y seguridad en paralelo. Resolver hallazgos confirmados, añadir regresiones aplicables y obtener nueva verificación de correcciones.
+- [x] 3.2 Tras controles iniciales solicitar revisiones independientes de QA y seguridad en paralelo. Resolver hallazgos confirmados, añadir regresiones aplicables y obtener nueva verificación de correcciones.
 - [x] 3.3 Con autorización de publicación, observar una PR de prueba y su actualización. Registrar enlaces, SHA, permisos, cancelación, fallo controlado y posterior ejecución verde. Confirmar que no se duplican trabajos en la rama de origen.
 - [ ] 3.4 Tras autorización de integración, verificar la ejecución propia del push a main. Presentar resultados por escenario, distinguir pruebas locales y remotas y solicitar aprobación de cierre antes de archivar.
 
@@ -55,4 +55,12 @@ Ejecuciones del 17 de diciembre de 2026 en ejecutores ubuntu-24.04 con Node 24.2
 | Cambio documental | Run [49932811109](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/49932811109) de 2c5a022, que solo registra esta evidencia. Los 16 pasos del flujo terminaron con éxito. |
 | Rama de origen | Los pushes a `chore/setup-quality-pipeline` y a la rama temporal no generaron ninguna ejecución con evento push. La rama temporal se borró al cerrar la PR #2. |
 
-Pendiente: corregir SEC-IMPL-12 con la comprobación del manifiesto, su verificación por QA y seguridad, la primera ejecución remota de la regla de origen del bloqueo (3.2) y la ejecución propia del push a main tras la integración (3.4).
+La [ejecución 50182842053](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50182842053) de 4ddf7cb superó los 17 pasos del flujo (21 con los del sistema). Fue la primera con la regla del bloqueo. El traspaso registró jq 1.7 y la fusión propuesta eda6fad. Esta ejecución es anterior a SEC-IMPL-12.
+
+## Verificación local de SEC-IMPL-12 · 20 de diciembre de 2026
+
+- Con jq 1.8.1 pasaron los 120 casos de [manifiesto](../../../tests/manifest-sources.sh) y los 44 del bloqueo. En copias limpias con una URL externa en overrides o en devDependencies (casos 17 y 20), el paso 4 falló antes de npm, quedaron 13 pasos omitidos y no se creó node_modules.
+- Con el manifiesto real pasaron los 15 pasos de shell, incluidos auditoría, instalación, OpenSpec, lint, tipos, compilación y prueba HTTP. Se emularon checkout y setup-node. Node 24.22.1 y npm 11.19.1. El manifiesto y el bloqueo quedaron intactos.
+- QA y seguridad emitieron PASS tras verificar la corrección de QA-15. El diagnóstico de un selector inválido muestra la ruta del padre sin revelar la URL. SEC-IMPL-12 queda resuelto. El aislamiento multiempresa no aplica a este cambio.
+
+Pendientes de autorización y evidencia remota la actualización de la PR con esta corrección y, tras integrar, la ejecución propia del push a main (3.4).
