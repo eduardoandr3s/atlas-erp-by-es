@@ -30,6 +30,8 @@ Si npm ci detecta discrepancias, revisa el manifiesto y el bloqueo juntos. No om
 
 ## Integración continua
 
+Consulta los [criterios de aceptación](openspec/specs/quality-pipeline/spec.md) y las [evidencias de validación](openspec/changes/archive/2026-12-20-setup-quality-pipeline/tasks.md).
+
 El flujo [`quality`](.github/workflows/quality.yml) de GitHub Actions se ejecuta al abrir, reabrir o actualizar una PR hacia `main` y en cada push a `main`, también cuando solo cambia documentación. Usa las versiones de `.nvmrc` y `packageManager` y permisos de solo lectura. No recibe secretos del repositorio, solo el token automático de lectura de GitHub. Una revisión nueva de la misma PR cancela la ejecución anterior. Los pushes a `main` no se cancelan entre sí.
 
 Para reproducirlo en local, con las mismas versiones, `jq` instalado y sin cambios pendientes en el manifiesto ni en el bloqueo, ejecuta en orden

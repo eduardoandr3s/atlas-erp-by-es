@@ -2,7 +2,7 @@
 
 ## Context
 
-La revisión 46ceb60 de Atlas ERP incluye una aplicación, un bloqueo npm y una prueba de humo que arranca la compilación en un puerto efímero de 127.0.0.1. No existe flujo en GitHub Actions. El CLI de OpenSpec instalado globalmente es 1.13.1. Aplican [ADR 0001](../../../docs/adr/0001-modular-monolith.md) y [ADR 0002](../../../docs/adr/0002-technology-stack.md).
+La revisión 46ceb60 de Atlas ERP incluye una aplicación, un bloqueo npm y una prueba de humo que arranca la compilación en un puerto efímero de 127.0.0.1. No existe flujo en GitHub Actions. El CLI de OpenSpec instalado globalmente es 1.13.1. Aplican [ADR 0001](../../../../docs/adr/0001-modular-monolith.md) y [ADR 0002](../../../../docs/adr/0002-technology-stack.md).
 
 ## Goals / Non-Goals
 
@@ -18,8 +18,8 @@ Cancelar solo ejecuciones obsoletas de la misma PR mediante un grupo por número
 
 ### Entorno y controles
 
-1. Obtener la revisión del evento e identificar su SHA en el registro. Resolver Node desde [.nvmrc](../../../.nvmrc) y npm desde el campo `packageManager` del [manifiesto](../../../package.json). Comprobar y registrar versiones efectivas. Validar el formato y usar solo versiones exactas antes de interpolar datos del repositorio en comandos. Validar la cadena completa en bash, no línea a línea, escribir salidas del paso solo tras validarlas, pasar los valores a los comandos mediante variables de entorno y ejecutar bash con `pipefail`.
-2. Antes de ejecutar npm, comprobar con jq los orígenes declarados en el bloqueo y el [manifiesto](../../../.github/scripts/check-manifest-sources.jq). La auditoría evalúa el nombre y la versión escritos en el bloqueo, y `npm ci` instala en la ruta de cada clave el tarball de `resolved` verificando solo su integridad, así que sin control un bloqueo podría declarar una versión y descargar otra. [La regla](../../../.github/scripts/check-lockfile-sources.jq) se invoca desde [un script](../../../.github/scripts/check-lockfile-sources.sh) que comparten el flujo y la secuencia local, y exige:
+1. Obtener la revisión del evento e identificar su SHA en el registro. Resolver Node desde [.nvmrc](../../../../.nvmrc) y npm desde el campo `packageManager` del [manifiesto](../../../../package.json). Comprobar y registrar versiones efectivas. Validar el formato y usar solo versiones exactas antes de interpolar datos del repositorio en comandos. Validar la cadena completa en bash, no línea a línea, escribir salidas del paso solo tras validarlas, pasar los valores a los comandos mediante variables de entorno y ejecutar bash con `pipefail`.
+2. Antes de ejecutar npm, comprobar con jq los orígenes declarados en el bloqueo y el [manifiesto](../../../../.github/scripts/check-manifest-sources.jq). La auditoría evalúa el nombre y la versión escritos en el bloqueo, y `npm ci` instala en la ruta de cada clave el tarball de `resolved` verificando solo su integridad, así que sin control un bloqueo podría declarar una versión y descargar otra. [La regla](../../../../.github/scripts/check-lockfile-sources.jq) se invoca desde [un script](../../../../.github/scripts/check-lockfile-sources.sh) que comparten el flujo y la secuencia local, y exige:
    - un único documento JSON con lockfileVersion 3;
    - claves `node_modules/<nombre>`, anidables, con nombres de npm y versiones semver, para que la URL construida no pueda normalizarse hacia otro tarball;
    - `resolved` igual a la URL de `registry.npmjs.org` para el nombre de la ruta y la versión, e integridad sha512;
@@ -28,7 +28,7 @@ Cancelar solo ejecuciones obsoletas de la misma PR mediante un grupo por número
 
    Una dependencia empaquetada anidada solo se acepta sin `resolved` ni `integrity`: npm la toma del tarball verificado de su paquete o, si falta en él, la descarga del registro por nombre y versión. Después, auditar el bloqueo con `npm audit --package-lock-only --audit-level=high` antes de instalar, para que una dependencia con avisos graves se detenga sin ejecutar su código. Incluir dependencias de desarrollo. [El umbral de npm](https://docs.npmjs.com/cli/v11/commands/npm-audit/) determina la salida de error. Conservar avisos menores para evaluación y fallar si la auditoría no se puede completar. No ejecutar correcciones automáticas.
 3. Ejecutar `npm ci --prefer-online` contra el registro público con dependencias de desarrollo, comprobar el árbol instalado con `npm ls --all` y verificar que el bloqueo permanece intacto. La regla solo valida el formato de la integridad. Con `--prefer-online`, npm obtiene cada tarball por su URL en lugar de tomar de la caché cualquier contenido con esa integridad, así que una integridad ajena falla con EINTEGRITY aunque la caché esté caliente. `npm ci` acepta un bloqueo que no refleja un override del manifiesto; `npm ls --all` lo rechaza. Incorporar `@fission-ai/openspec@1.13.1` exacto como devDependency y un script `npm run validate:specs` con `openspec validate --all --strict`. El paquete publicado requiere Node >=20.19.0. La versión local con bloqueo evita resolver el CLI global o descargar versiones flotantes en cada ejecución. Ver [override de cross-spawn](#override-de-cross-spawn).
-4. Ejecutar el script de especificaciones en un paso propio y después `npm run lint`, `npm run typecheck`, `npm run build` y `npm test` con el mismo árbol de trabajo. Reutilizar [la prueba HTTP](../../../tests/smoke.test.mjs) que controla su servidor. El puerto 3100 queda reservado para uso local manual. Al terminar, comprobar de nuevo que el manifiesto y el bloqueo no han cambiado.
+4. Ejecutar el script de especificaciones en un paso propio y después `npm run lint`, `npm run typecheck`, `npm run build` y `npm test` con el mismo árbol de trabajo. Reutilizar [la prueba HTTP](../../../../tests/smoke.test.mjs) que controla su servidor. El puerto 3100 queda reservado para uso local manual. Al terminar, comprobar de nuevo que el manifiesto y el bloqueo no han cambiado.
 
 ### Override de cross-spawn
 
@@ -38,7 +38,7 @@ El propietario aprobó mantener OpenSpec 1.13.1 y forzar `cross-spawn@7.1.2` sol
 
 - Regenerar el bloqueo con npm 11.19.1: eliminar la entrada anidada `node_modules/@fission-ai/openspec/node_modules/cross-spawn` y ejecutar `npm install --package-lock-only`. npm no reaplica un override sobre una entrada ya bloqueada. npm 10 elimina además los campos `libc` del bloqueo.
 - Verificar que `npm ls cross-spawn` muestra la 7.1.2 como `overridden` bajo OpenSpec y `deduped` bajo ESLint, que `npm ls --all` termina sin error y que `npm audit --audit-level=high` informa cero vulnerabilidades.
-- Retirar el override y regenerar el bloqueo al actualizar OpenSpec a 2.3.0 o posterior, o a cualquier versión que declare `cross-spawn` >=7.1.1. La deuda queda registrada en la [guía de arquitectura](../../../docs/ARCHITECTURE.md), que se conserva tras archivar este cambio.
+- Retirar el override y regenerar el bloqueo al actualizar OpenSpec a 2.3.0 o posterior, o a cualquier versión que declare `cross-spawn` >=7.1.1. La deuda queda registrada en la [guía de arquitectura](../../../../docs/ARCHITECTURE.md), que se conserva tras archivar este cambio.
 
 ### Límites de confianza
 
@@ -48,7 +48,7 @@ Tratar el código de PR y los scripts npm como no confiables. Solicitar solo `co
 
 - La regla de origen del bloqueo solo admite el registro público de npm. Adoptar un registro privado, dependencias de git, alias, workspaces o un `.npmrc` exige ajustarla en el mismo cambio. No comprueba qué versión empaqueta realmente un paquete publicado con dependencias empaquetadas.
 - Una caída del registro deja la auditoría pendiente. Reintentar tras recuperar el servicio y conservar la evidencia del fallo.
-- El resultado puede variar al publicarse nuevos avisos aunque el bloqueo sea idéntico. Revisar el aviso original antes de cambiar dependencias. El fin de soporte de ESLint 9 sigue documentado en [arquitectura](../../../docs/ARCHITECTURE.md).
+- El resultado puede variar al publicarse nuevos avisos aunque el bloqueo sea idéntico. Revisar el aviso original antes de cambiar dependencias. El fin de soporte de ESLint 9 sigue documentado en [arquitectura](../../../../docs/ARCHITECTURE.md).
 - Una ejecución verde no demuestra aislamiento multiempresa ni reemplaza la revisión del propio flujo. Solicitar revisión previa de seguridad del diseño y comprobar permisos efectivos al implementar.
 - El repositorio es público y `pull_request` ejecuta el flujo y los scripts de la propia PR. Una PR que modifique el flujo, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, las pruebas, `openspec/config.yaml` o la configuración de lint, tipos, Next.js y PostCSS puede obtener una ejecución verde por sí misma. Revisar manualmente esos archivos en cada PR. La protección de rama, CODEOWNERS y la aprobación obligatoria de contribuidores externos quedan para una decisión posterior del propietario.
 

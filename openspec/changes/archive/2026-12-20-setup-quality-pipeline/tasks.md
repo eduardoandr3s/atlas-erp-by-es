@@ -18,7 +18,7 @@
 - [x] 3.1 Actualizar README y ROADMAP con ejecución local equivalente, lectura de fallos y límites de la automatización. Verificar enlaces, vigencia de ADR y validación estricta de todos los elementos OpenSpec.
 - [x] 3.2 Tras controles iniciales solicitar revisiones independientes de QA y seguridad en paralelo. Resolver hallazgos confirmados, añadir regresiones aplicables y obtener nueva verificación de correcciones.
 - [x] 3.3 Con autorización de publicación, observar una PR de prueba y su actualización. Registrar enlaces, SHA, permisos, cancelación, fallo controlado y posterior ejecución verde. Confirmar que no se duplican trabajos en la rama de origen.
-- [ ] 3.4 Tras autorización de integración, verificar la ejecución propia del push a main. Presentar resultados por escenario, distinguir pruebas locales y remotas y solicitar aprobación de cierre antes de archivar.
+- [x] 3.4 Tras autorización de integración, verificar la ejecución propia del push a main. Presentar resultados por escenario, distinguir pruebas locales y remotas y solicitar aprobación de cierre antes de archivar.
 
 ## Evidencia local de aceptación
 
@@ -59,8 +59,12 @@ La [ejecución 50182842053](https://github.com/eduardoandr3s/atlas-erp-by-es/act
 
 ## Verificación local de SEC-IMPL-12 · 20 de diciembre de 2026
 
-- Con jq 1.8.1 pasaron los 120 casos de [manifiesto](../../../tests/manifest-sources.sh) y los 44 del bloqueo. En copias limpias con una URL externa en overrides o en devDependencies (casos 17 y 20), el paso 4 falló antes de npm, quedaron 13 pasos omitidos y no se creó node_modules.
+- Con jq 1.8.1 pasaron los 120 casos de [manifiesto](../../../../tests/manifest-sources.sh) y los 44 del bloqueo. En copias limpias con una URL externa en overrides o en devDependencies (casos 17 y 20), el paso 4 falló antes de npm, quedaron 13 pasos omitidos y no se creó node_modules.
 - Con el manifiesto real pasaron los 15 pasos de shell, incluidos auditoría, instalación, OpenSpec, lint, tipos, compilación y prueba HTTP. Se emularon checkout y setup-node. Node 24.22.1 y npm 11.19.1. El manifiesto y el bloqueo quedaron intactos.
 - QA y seguridad emitieron PASS tras verificar la corrección de QA-15. El diagnóstico de un selector inválido muestra la ruta del padre sin revelar la URL. SEC-IMPL-12 queda resuelto. El aislamiento multiempresa no aplica a este cambio.
 
-Pendientes de autorización y evidencia remota la actualización de la PR con esta corrección y, tras integrar, la ejecución propia del push a main (3.4).
+## Verificación remota de SEC-IMPL-12 e integración · 20 de diciembre de 2026
+
+- La [ejecución de la PR #1](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50685349814) con cabecera `120edda` probó la fusión propuesta `5e26535`. Pasaron los 21 pasos, incluido el control del manifiesto con jq 1.7.
+- Tras integrar por squash, la [ejecución por push a main](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50685769215) probó el commit publicado `2df4196c6ac005d64994f04e42038c8c9b40263a`. El trabajo quality duró 23 segundos. Pasaron los 17 pasos del flujo y los 4 del sistema. El token solo tuvo permisos de lectura de contenido y metadatos.
+- El control de origen, auditoría (cero vulnerabilidades), instalación, árbol, OpenSpec (4/4), lint, tipos, compilación, prueba HTTP y comprobación final del bloqueo pasaron. Los casos negativos del manifiesto se verificaron localmente. El propietario aprobó el cierre y el archivo el 20 de diciembre de 2026.
