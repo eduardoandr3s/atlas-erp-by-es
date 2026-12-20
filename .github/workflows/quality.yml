@@ -1,0 +1,130 @@
+name: quality
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Una ejecución nueva de la misma PR cancela la obsoleta. Cada push a main es independiente.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('quality-pr-{0}', github.event.pull_request.number) || format('quality-push-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      OPENSPEC_TELEMETRY: "0"
+      DO_NOT_TRACK: "1"
+      OPENSPEC_NO_UPDATE_CHECK: "1"
+      npm_config_fund: "false"
+      npm_config_update_notifier: "false"
+    steps:
+      - name: Obtener la revisión
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Identificar la revisión probada
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "Evento: ${GITHUB_EVENT_NAME}"
+          echo "SHA probado: $(git rev-parse HEAD)"
+          if [[ -n "${PR_HEAD_SHA}" ]]; then
+            echo "SHA de cabecera de la PR: ${PR_HEAD_SHA}"
+          fi
+
+      - name: Resolver versiones de Node y npm
+        id: toolchain
+        run: |
+          # Dígitos ASCII explícitos: un rango [0-9] depende del locale y admitiría otros dígitos Unicode.
+          version_pattern='^[0123456789]+\.[0123456789]+\.[0123456789]+$'
+          node_version="$(< .nvmrc)"
+          package_manager="$(jq -r '.packageManager // empty' package.json)"
+          npm_version="${package_manager#npm@}"
+          if [[ ! "${node_version}" =~ ${version_pattern} ]]; then
+            echo "::error file=.nvmrc::.nvmrc debe contener solo una versión exacta de Node con formato X.Y.Z."
+            exit 1
+          fi
+          if [[ "${package_manager}" != npm@* || ! "${npm_version}" =~ ${version_pattern} ]]; then
+            echo "::error file=package.json::packageManager debe tener el formato npm@X.Y.Z."
+            exit 1
+          fi
+          echo "node=${node_version}" >> "${GITHUB_OUTPUT}"
+          echo "npm=${npm_version}" >> "${GITHUB_OUTPUT}"
+
+      # El manifiesto puede cambiar el origen incluso con un bloqueo válido.
+      - name: Verificar el origen del bloqueo y del manifiesto
+        run: |
+          jq --version
+          bash .github/scripts/check-lockfile-sources.sh
+
+      - name: Preparar Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.toolchain.outputs.node }}
+          package-manager-cache: false
+
+      - name: Preparar npm
+        env:
+          NPM_VERSION: ${{ steps.toolchain.outputs.npm }}
+        run: |
+          if [[ "$(npm -v)" != "${NPM_VERSION}" ]]; then
+            npm install --global "npm@${NPM_VERSION}" --registry=https://registry.npmjs.org/
+          fi
+
+      - name: Verificar versiones efectivas
+        env:
+          NODE_VERSION: ${{ steps.toolchain.outputs.node }}
+          NPM_VERSION: ${{ steps.toolchain.outputs.npm }}
+        run: |
+          echo "Node $(node -v) · npm $(npm -v)"
+          if [[ "$(node -v)" != "v${NODE_VERSION}" || "$(npm -v)" != "${NPM_VERSION}" ]]; then
+            echo "::error::Las versiones efectivas no coinciden con .nvmrc y packageManager."
+            exit 1
+          fi
+
+      # Audita el bloqueo antes de instalar para no ejecutar código de dependencias con avisos graves.
+      - name: Auditar dependencias
+        run: npm audit --package-lock-only --audit-level=high --include=dev --registry=https://registry.npmjs.org/
+
+      - name: Instalar dependencias desde el bloqueo
+        # --prefer-online obtiene cada tarball por su URL, revalidada con el registro, en lugar de tomar de la caché cualquier contenido con esa integridad.
+        run: npm ci --no-audit --prefer-online --registry=https://registry.npmjs.org/
+
+      - name: Comprobar el árbol de dependencias
+        run: npm ls --all > /dev/null
+
+      - name: Comprobar que el bloqueo no cambió tras la instalación
+        run: git diff --exit-code HEAD -- package.json package-lock.json
+
+      - name: Validar especificaciones OpenSpec
+        run: npm run validate:specs
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Comprobar tipos
+        run: npm run typecheck
+
+      - name: Compilar
+        run: npm run build
+
+      - name: Prueba de humo HTTP
+        run: npm test
+
+      - name: Comprobar que el bloqueo no cambió al terminar
+        run: git diff --exit-code HEAD -- package.json package-lock.json
