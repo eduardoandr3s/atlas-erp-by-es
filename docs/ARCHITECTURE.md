@@ -43,3 +43,13 @@ El flujo [`quality`](../.github/workflows/quality.yml) repite en GitHub Actions 
 - Antes de cualquier comando npm, el flujo exige que cada paquete del bloqueo proceda de `registry.npmjs.org` con la URL de su ruta y versión e integridad sha512, sin alias, enlaces ni `hasShrinkwrap`, y rechaza `npm-shrinkwrap.json`, `yarn.lock` y `.npmrc`. Después, `npm ci --prefer-online` comprueba que esa integridad sea la del tarball publicado. El control no inspecciona el contenido de las dependencias empaquetadas. Adoptar un registro privado, dependencias de git, alias, workspaces o un `.npmrc` exige ajustar [la regla](../.github/scripts/check-lockfile-sources.jq) en el mismo cambio.
 - Modificar el bloqueo solo con npm 11.19.1. Versiones anteriores eliminan campos de plataforma y npm no reaplica un override sobre una entrada ya bloqueada. Seguir el [procedimiento de regeneración](../openspec/changes/archive/2026-12-20-setup-quality-pipeline/design.md#override-de-cross-spawn).
 - `actions/checkout` 7.0.1 y `actions/setup-node` 7.2.0 se fijan por SHA completo. Al actualizarlas, contrastar el SHA con la etiqueta de su repositorio oficial y revisar sus entradas, en especial `persist-credentials` y `package-manager-cache`.
+
+## Contenedor local
+
+El [`Dockerfile`](../Dockerfile) y [`compose.yaml`](../compose.yaml) reproducen la compilación de producción sin depender de Node y npm del equipo. Las alternativas descartadas y los riesgos están en el [diseño del cambio](../openspec/changes/add-container-environment/design.md).
+
+- Imagen oficial `node:24.22.1-trixie-slim`, fijada por digest literal en cada etapa. Incluye npm 11.19.1. Al actualizar Node, cambiar a la vez `.nvmrc`, `packageManager` si procede y ambas líneas `FROM`, contrastando el digest con `docker buildx imagetools inspect`.
+- `npm ci --ignore-scripts` contra el registro público explícito. Ningún paquete del bloqueo declara scripts de instalación. Una dependencia que los necesite exige revisar esta opción en su propio cambio.
+- `.dockerignore` funciona como lista blanca. Un archivo nuevo necesario para compilar debe añadirse explícitamente.
+- La ejecución usa el usuario `node`, solo lectura con `/tmp` temporal, sin capacidades, `no-new-privileges` e `init`, publicada solo en `127.0.0.1`. Funcionalidades que escriban en `.next/cache` necesitarán un volumen temporal propio.
+- El flujo `quality` ejecuta `npm run test:container` tras los controles de origen, auditoría y prueba de humo. No inicia sesión en registros ni publica la imagen.
