@@ -2,7 +2,7 @@
 
 ## Why
 
-El [hito 1](../../../docs/ROADMAP.md) exige reproducir el entorno y las comprobaciones. La aplicación ya se instala y verifica con Node y npm locales, y la integración continua repite esa secuencia. Falta la pieza de Docker prevista en la [guía de arquitectura](../../../docs/ARCHITECTURE.md#herramientas-previstas): ejecutar la misma compilación en un contenedor con un sistema base fijado, sin depender de las versiones instaladas en el equipo de cada colaborador.
+El [hito 1](../../../../docs/ROADMAP.md) exige reproducir el entorno y las comprobaciones. La aplicación ya se instala y verifica con Node y npm locales, y la integración continua repite esa secuencia. Falta la pieza de Docker prevista en la [guía de arquitectura](../../../../docs/ARCHITECTURE.md#herramientas-previstas): ejecutar la misma compilación en un contenedor con un sistema base fijado, sin depender de las versiones instaladas en el equipo de cada colaborador.
 
 ## What Changes
 
@@ -25,7 +25,7 @@ El [hito 1](../../../docs/ROADMAP.md) exige reproducir el entorno y las comproba
 
 ## Impact
 
-Nuevos `Dockerfile`, `.dockerignore`, `compose.yaml` y `tests/container.test.mjs`. Se modifican `package.json` (solo un script, sin dependencias nuevas), `.github/workflows/quality.yml`, README, la hoja de ruta y la guía de arquitectura. No se modifica el bloqueo. Se reutilizan los contratos de [arranque local](../../specs/local-web-app/spec.md) y de [integración continua](../../specs/quality-pipeline/spec.md).
+Nuevos `Dockerfile`, `.dockerignore`, `compose.yaml` y `tests/container.test.mjs`. Se modifican `package.json` (solo un script, sin dependencias nuevas), `.github/workflows/quality.yml`, README, la hoja de ruta y la guía de arquitectura. No se modifica el bloqueo. Se reutilizan los contratos de [arranque local](../../../specs/local-web-app/spec.md) y de [integración continua](../../../specs/quality-pipeline/spec.md).
 
 Requiere Docker Engine con Compose v2 en el equipo y acceso a Docker Hub y al registro público de npm durante la compilación. El ejecutor `ubuntu-24.04` de GitHub ya incluye ambos.
 

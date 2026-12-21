@@ -2,7 +2,7 @@
 
 ## Context
 
-La revisión f184aac de `main` compila una página de servidor con Next.js 16.5.2 y la verifica con [una prueba HTTP](../../../tests/smoke.test.mjs). El flujo [`quality`](../../../.github/workflows/quality.yml) comprueba el origen del manifiesto y del bloqueo, audita, instala y repite los controles locales. No hay base de datos, secretos ni variables de entorno de aplicación. Aplican [ADR 0001](../../../docs/adr/0001-modular-monolith.md) y [ADR 0002](../../../docs/adr/0002-technology-stack.md), que ya incluyen Docker para reproducir el entorno local.
+La revisión f184aac de `main` compila una página de servidor con Next.js 16.5.2 y la verifica con [una prueba HTTP](../../../../tests/smoke.test.mjs). El flujo [`quality`](../../../../.github/workflows/quality.yml) comprueba el origen del manifiesto y del bloqueo, audita, instala y repite los controles locales. No hay base de datos, secretos ni variables de entorno de aplicación. Aplican [ADR 0001](../../../../docs/adr/0001-modular-monolith.md) y [ADR 0002](../../../../docs/adr/0002-technology-stack.md), que ya incluyen Docker para reproducir el entorno local.
 
 ## Goals / Non-Goals
 
@@ -42,7 +42,7 @@ El digest se obtuvo con `docker buildx imagetools inspect` y la anotación `org.
 
 - `USER node` (uid 1000). Los archivos copiados pertenecen a root y no son modificables por el proceso.
 - Compose aplica `read_only: true` con un `tmpfs` en `/tmp`, `cap_drop: [ALL]`, `no-new-privileges` e `init: true` para reenviar señales y recoger procesos.
-- Next.js escucha en `0.0.0.0:3000` dentro del contenedor, necesario para el reenvío de puertos de Docker. Compose publica solo en `127.0.0.1:${ATLAS_WEB_PORT:-3100}`, que mantiene la frontera local de [local-web-app](../../specs/local-web-app/spec.md). `ATLAS_WEB_PORT=0` asigna un puerto libre.
+- Next.js escucha en `0.0.0.0:3000` dentro del contenedor, necesario para el reenvío de puertos de Docker. Compose publica solo en `127.0.0.1:${ATLAS_WEB_PORT:-3100}`, que mantiene la frontera local de [local-web-app](../../../specs/local-web-app/spec.md). `ATLAS_WEB_PORT=0` asigna un puerto libre.
 - `NODE_ENV=production` y `NEXT_TELEMETRY_DISABLED=1`. No se definen secretos ni variables de aplicación y el servicio no declara `env_file`, así que ningún `.env` llega al contenedor. Compose sí lee un `.env` junto a `compose.yaml` para interpolar variables como `ATLAS_WEB_PORT` o `COMPOSE_PROJECT_NAME`, y fusiona `compose.override.yaml` si existe. Ambos pueden anular el endurecimiento sin tocar `compose.yaml`. No forman parte del proyecto y la prueba los ignora.
 - `HEALTHCHECK` con `fetch` de Node, sin añadir curl a la imagen.
 

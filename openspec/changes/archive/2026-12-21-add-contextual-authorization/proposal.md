@@ -2,7 +2,7 @@
 
 ## Why
 
-El [hito 2](../../../docs/ROADMAP.md) exige que un administrador conceda acceso limitado a una sociedad y a sus delegaciones. La [base multiempresa](../../../supabase/migrations/20261220000000_tenancy_foundation.sql) ya expresa quién pertenece a qué sociedad y qué delegaciones ve, pero no qué puede hacer en cada una. El [ADR 0004](../../../docs/adr/0004-authorization-model.md) (D11) decide evaluar juntos rol configurable, acción, membresía, sociedad, delegación y estado, y deja abierta la granularidad de asignación de roles. La [guía de seguridad](../../../docs/SECURITY.md#matriz-de-acceso) exige, por ejemplo, poder editar en Madrid y solo leer en Barcelona.
+El [hito 2](../../../../docs/ROADMAP.md) exige que un administrador conceda acceso limitado a una sociedad y a sus delegaciones. La [base multiempresa](../../../../supabase/migrations/20261220000000_tenancy_foundation.sql) ya expresa quién pertenece a qué sociedad y qué delegaciones ve, pero no qué puede hacer en cada una. El [ADR 0004](../../../../docs/adr/0004-authorization-model.md) (D11) decide evaluar juntos rol configurable, acción, membresía, sociedad, delegación y estado, y deja abierta la granularidad de asignación de roles. La [guía de seguridad](../../../../docs/SECURITY.md#matriz-de-acceso) exige, por ejemplo, poder editar en Madrid y solo leer en Barcelona.
 
 Este incremento añade ese modelo en la base de datos y una función de evaluación que usarán las políticas de los módulos y el servidor, antes de permitir cualquier escritura. Sigue sin interfaz.
 
