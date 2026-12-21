@@ -1,0 +1,22 @@
+# Arranque local de la imagen de Atlas ERP. Ver README, «Arranque con Docker».
+# Compose fusiona compose.override.yaml y lee .env para interpolar si existen junto a este archivo.
+# Ninguno forma parte del proyecto: no los crees para alterar este servicio.
+name: atlas-erp
+
+services:
+  web:
+    build:
+      context: .
+    # La prueba usa una etiqueta propia por ejecución para no sustituir la imagen local.
+    image: atlas-erp-web:${ATLAS_IMAGE_TAG:-local}
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      # Solo la interfaz local del equipo. ATLAS_WEB_PORT cambia el puerto y 0 elige uno libre.
+      - "127.0.0.1:${ATLAS_WEB_PORT:-3100}:3000"

@@ -126,5 +126,9 @@ jobs:
       - name: Prueba de humo HTTP
         run: npm test
 
+      # Tras los controles de origen y auditoría. Construye y prueba la imagen en el daemon efímero del ejecutor sin iniciar sesión en registros ni publicarla.
+      - name: Verificar el contenedor
+        run: npm run test:container
+
       - name: Comprobar que el bloqueo no cambió al terminar
         run: git diff --exit-code HEAD -- package.json package-lock.json
