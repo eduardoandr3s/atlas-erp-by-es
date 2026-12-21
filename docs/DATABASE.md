@@ -40,6 +40,10 @@ create policy example_update on public.example for update to authenticated
 
 Cada módulo rechaza además las escrituras nuevas en delegaciones inactivas. Ver el [contrato completo](../openspec/changes/archive/2026-12-21-add-contextual-authorization/design.md#contrato-para-los-módulos-sr-d-03).
 
+## Acceso desde el servidor
+
+La [migración de la sesión](../supabase/migrations/20261222000000_authenticated_session.sql) crea el rol de conexión `atlas_app`: inicia sesión, no hereda privilegios (`WITH INHERIT FALSE`), no elude RLS y solo puede cambiar a `authenticated`. Sin ese cambio no lee nada. Tiene límites de tiempo para sentencias, bloqueos y transacciones inactivas. `private.list_own_companies()` devuelve las sociedades con membresía activa del usuario de la transacción sin depender de la sociedad activa, para poder elegirla. Ver el [diseño](../openspec/changes/add-authenticated-session/design.md#adaptador-transaccional) y las [pruebas pgTAP](../supabase/tests/session.test.sql).
+
 ## Delegaciones e instalaciones
 
 Cada cliente tiene una delegación principal obligatoria y cero o más adicionales de la misma sociedad. Cada par cliente y delegación aparece una sola vez. Una restricción de unicidad para la principal evitaría dos principales pero permitiría cero. Comprobar también la existencia al confirmar el alta o cambio de principal y serializar reasignaciones del mismo cliente.

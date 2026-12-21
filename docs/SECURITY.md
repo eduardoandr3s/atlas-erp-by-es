@@ -14,7 +14,15 @@ En PostgreSQL aplicar RLS a tablas de negocio, relaciones y eventos expuestos. R
 
 Las políticas de las tablas de pertenencia leen el usuario de `request.jwt.claims` y la sociedad activa del ajuste de transacción `app.company_id`, y exigen una membresía activa en ella. Sin contexto válido no devuelven filas. El servidor debe conectarse con un rol sin `BYPASSRLS` y fijar el contexto solo con ajustes locales a cada transacción. Ver los [requisitos del adaptador](../openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor) y las [pruebas pgTAP](../supabase/tests/tenancy.test.sql).
 
+El [adaptador del servidor](../openspec/changes/add-authenticated-session/design.md#adaptador-transaccional) cumple esos requisitos: se conecta como `atlas_app`, y en cada transacción cambia a `authenticated` con `SET LOCAL ROLE`, fija las reclamaciones construidas a partir del usuario validado por Supabase Auth y la sociedad propuesta con `set_config(..., true)`, ejecuta consultas parametrizadas de una sola sentencia y devuelve la conexión al pool tras `RESET ALL` y `RESET ROLE`. Ver las [pruebas de integración](../tests/session.test.mjs).
+
 Los permisos se evalúan con `private.has_permission`, que toma usuario y sociedad del mismo contexto, exige la delegación autorizada y una asignación vigente de un rol activo, y devuelve `false` ante cualquier duda. Los módulos deben usarla en la RLS de cada sentencia, con `WITH CHECK` en las escrituras. El adaptador debe usar transacciones cortas en `READ COMMITTED` para que una revocación se aplique en la siguiente sentencia. Ver las [pruebas de autorización](../supabase/tests/authorization.test.sql).
+
+### Sesión
+
+La identidad la valida Supabase Auth en cada petición protegida (`getUser()`), y cualquier error equivale a no autenticado. El navegador nunca llama a Auth ni a PostgreSQL. Las cookies de sesión son `HttpOnly`, `SameSite=Lax` y sin caducidad persistente. Cada `POST` exige el origen configurado y las respuestas prohíben incrustar la aplicación en marcos ajenos. La sociedad activa es una propuesta del navegador que se revalida en cada petición. La sesión caduca a las 12 h o tras 1 h sin actividad; Auth aplica ambas caducidades al renovar, así que el último token de acceso sigue siendo válido hasta 15 min más.
+
+**Condiciones previas al despliegue.** Ningún entorno distinto del local puede ejecutar la aplicación sin: almacén compartido del límite de intentos, con alerta de llenado; Auth accesible solo con su propio límite de frecuencia; proxy de confianza que sobrescriba `X-Forwarded-For`, con colas y límites contados por cliente; cookies con prefijo `__Host-`; y una revisión documentada de `getUser()` frente a `getClaims()`. La aplicación se niega a arrancar fuera del bucle local mientras no existan. Riesgos residuales aceptados solo en local: quien ocupe la cola de espera de una cuenta, o sature la pasarela de Auth, puede impedir temporalmente iniciar sesión o renovarla, sin borrar sesiones y solo mientras dure. Ver el [diseño](../openspec/changes/add-authenticated-session/design.md) y la [especificación](../openspec/changes/add-authenticated-session/specs/authenticated-session/spec.md).
 
 ## Matriz de acceso
 
@@ -34,7 +42,7 @@ Los permisos se evalúan con `private.has_permission`, que toma usuario y socied
 |---|---|
 | IDOR y asignación masiva | Alterar identificadores, actor y campos protegidos en solicitudes de prueba. Verificar lista de campos permitidos y autorización por objeto. |
 | Inyección y XSS | Parametrizar consultas, limitar columnas de ordenación y escapar contenido según destino. Verificar que entradas adversas se tratan como datos. |
-| Abuso y enumeración | Límites de frecuencia por ámbito y actor en autenticación, búsquedas y altas sensibles. Probar exceso y recuperación, respuestas genéricas y ausencia de identificadores en errores. Un rechazo por duplicado puede dar una señal indirecta. |
+| Abuso y enumeración | Límites de frecuencia por ámbito y actor en autenticación, búsquedas y altas sensibles. Probar exceso y recuperación, respuestas genéricas y ausencia de identificadores en errores. Un rechazo por duplicado puede dar una señal indirecta. El inicio de sesión responde igual y con un tiempo mínimo a cualquier fallo y frena por cuenta sin rechazar, sin usar la dirección del cliente. Ver el [límite de intentos](../openspec/changes/add-authenticated-session/design.md#límite-de-intentos-sr-d-01-sr-r-01). |
 | Secretos y datos personales | Guardar claves privadas solo en servidor. Revisar artefactos de navegador, trazas, caché y errores. Minimizar campos y usar únicamente datos ficticios en pruebas. |
 | Dependencias comprometidas | Justificar bibliotecas, verificar procedencia y compatibilidad, revisar cambios del archivo de bloqueo y analizar vulnerabilidades antes de integrar. |
 

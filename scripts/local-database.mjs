@@ -1,9 +1,22 @@
-// Base PostgreSQL local de Atlas ERP. Uso: node scripts/local-database.mjs reset|stop
-// reset recrea la base desde cero, aplica las migraciones en orden y la semilla. stop la detiene conservando el volumen.
+// Base PostgreSQL y Supabase Auth locales de Atlas ERP. Uso: node scripts/local-database.mjs reset|stop
+// reset recrea base y Auth desde cero con secretos nuevos, aplica las migraciones en orden, crea los usuarios
+// ficticios y aplica la semilla. stop los detiene conservando el volumen.
 import { execFile, spawn } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+
+import {
+  anonKey,
+  checkSecret,
+  fictitiousEmails,
+  fictitiousPassword,
+  generateSecrets,
+  scramVerifier,
+  serviceRoleToken,
+  writeEnvFile,
+} from "./local-secrets.mjs";
 
 const run = promisify(execFile);
 export const root = fileURLToPath(new URL("..", import.meta.url));
@@ -11,9 +24,15 @@ export const defaultProject = "atlas-erp-db";
 
 // Solo supabase/compose.yaml, sin .env ni variables COMPOSE_* heredadas: un compose.override.yaml
 // o un .env local podrían cambiar la publicación del puerto o la imagen.
+// Tampoco hereda variables ATLAS_*: los puertos y secretos de Compose llegan solo de forma explícita.
+// Las órdenes que no arrancan Auth reciben marcadores para que Compose pueda interpolar el archivo.
+const placeholders = { ATLAS_AUTH_JWT_SECRET: "unused", ATLAS_AUTH_DB_PASSWORD: "unused" };
+
 function dockerEnv(extra = {}) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("COMPOSE_")));
-  return { ...env, ...extra };
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith("COMPOSE_") && !name.startsWith("ATLAS_")),
+  );
+  return { ...env, ...placeholders, ...extra };
 }
 
 // Compose interpola el puerto en la publicación: solo se admiten números de puerto.
@@ -59,11 +78,17 @@ export async function docker(args, { env = {}, timeout = 60000 } = {}) {
 }
 
 // Ejecuta SQL con psql dentro del contenedor, deteniéndose en el primer error.
-export async function psql(project, sql, { label, singleTransaction = false, timeout = 120000 } = {}) {
-  const args = [...composeArgs(project), "exec", "-T", "db", "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"];
+export async function psql(project, sql, { label, singleTransaction = false, timeout = 120000, user = "postgres", tuplesOnly = false } = {}) {
+  const args = [...composeArgs(project), "exec", "-T", "db", "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", user, "-d", "postgres"];
+  if (tuplesOnly) args.push("--no-align", "--tuples-only");
   if (singleTransaction) args.push("--single-transaction");
+  return withInput(args, sql, { label, timeout });
+}
+
+// Ejecuta docker con la entrada estándar indicada. Los secretos viajan así y no como argumentos.
+function withInput(args, input, { label, timeout = 120000, env = {} } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn("docker", args, { cwd: root, env: dockerEnv(), stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn("docker", args, { cwd: root, env: dockerEnv(env), stdio: ["pipe", "pipe", "pipe"] });
     let output = "";
     child.stdout.on("data", (chunk) => (output += chunk));
     child.stderr.on("data", (chunk) => (output += chunk));
@@ -77,7 +102,7 @@ export async function psql(project, sql, { label, singleTransaction = false, tim
       if (code === 0) resolve(output);
       else reject(new Error(`${label} falló con código ${code}.\n${output}`));
     });
-    child.stdin.end(sql);
+    child.stdin.end(input);
   });
 }
 
@@ -94,13 +119,86 @@ export async function applyFile(project, file, options = {}) {
   return psql(project, await readFile(new URL(`../${file}`, import.meta.url), "utf8"), { label: file, ...options });
 }
 
-export async function reset(project = defaultProject, { port } = {}) {
-  const env = port === undefined ? {} : { ATLAS_DB_PORT: String(port) };
-  checkPort(env.ATLAS_DB_PORT ?? process.env.ATLAS_DB_PORT);
-  await docker([...composeArgs(project), "down", "--volumes", "--remove-orphans", "--timeout", "10"], { env });
-  await docker([...composeArgs(project), "up", "--detach", "--wait", "--wait-timeout", "180"], { env, timeout: 420000 });
+export const defaultSecretsDir = join(root, ".atlas");
+export const defaultAppOrigin = "http://127.0.0.1:3100";
+
+// Puerto publicado (127.0.0.1:N) de un servicio del proyecto.
+export async function publishedPort(project, service, containerPort) {
+  const published = await docker([...composeArgs(project), "port", service, String(containerPort)]);
+  const match = published.match(/^127\.0\.0\.1:(\d+)$/);
+  if (!match) throw new Error(`Publicación inesperada de ${service}: ${published}`);
+  return Number(match[1]);
+}
+
+// Recrea base y Auth. Opciones: port y authPort (0 elige uno libre), secretsDir donde escribir auth.env y
+// app.env, appOrigin de la aplicación, authSettings para acortar las caducidades en las pruebas y emails para
+// comprobar que la semilla rechaza una creación de usuarios incompleta.
+export async function reset(
+  project = defaultProject,
+  { port, authPort, secretsDir = defaultSecretsDir, appOrigin = defaultAppOrigin, authSettings = {}, emails = fictitiousEmails } = {},
+) {
+  const dbPort = port === undefined ? process.env.ATLAS_DB_PORT : String(port);
+  const gatewayPort = authPort === undefined ? process.env.ATLAS_AUTH_PORT : String(authPort);
+  checkPort(dbPort);
+  checkPort(gatewayPort);
+  if (!/^http:\/\/127\.0\.0\.1:[0123456789]{1,5}$/.test(appOrigin)) throw new Error("El origen local debe ser http://127.0.0.1:puerto.");
+  for (const [key, value] of Object.entries(authSettings)) {
+    if (!/^ATLAS_AUTH_(JWT_EXP|SESSIONS_TIMEBOX|SESSIONS_INACTIVITY_TIMEOUT)$/.test(key) || !/^[0-9a-z]{1,8}$/.test(value)) {
+      throw new Error(`Ajuste de Auth no admitido: ${key}`);
+    }
+  }
+
+  const secrets = generateSecrets();
+  for (const [name, value] of Object.entries(secrets)) checkSecret(name, value);
+  // En GitHub Actions, enmascara los secretos efímeros por si alguna salida los reflejara.
+  if (process.env.GITHUB_ACTIONS === "true") for (const value of Object.values(secrets)) console.log(`::add-mask::${value}`);
+  const env = {
+    ...(dbPort === undefined ? {} : { ATLAS_DB_PORT: dbPort }),
+    ...(gatewayPort === undefined ? {} : { ATLAS_AUTH_PORT: gatewayPort }),
+    ATLAS_APP_ORIGIN: appOrigin,
+    ATLAS_AUTH_JWT_SECRET: secrets.jwtSecret,
+    ATLAS_AUTH_DB_PASSWORD: secrets.authDbPassword,
+    ...authSettings,
+  };
+  const compose = composeArgs(project);
+
+  await docker([...compose, "down", "--volumes", "--remove-orphans", "--timeout", "10"], { env });
+  await docker([...compose, "up", "--detach", "--wait", "--wait-timeout", "180", "db"], { env, timeout: 420000 });
+  // La imagen no da contraseña a supabase_auth_admin y solo supabase_admin puede fijarla (rol reservado).
+  await psql(project, `alter role supabase_auth_admin with password '${scramVerifier(secrets.authDbPassword)}';`, {
+    label: "Contraseña de Auth",
+    user: "supabase_admin",
+  });
+  await docker([...compose, "up", "--detach", "--wait", "--wait-timeout", "180", "auth", "gateway"], { env, timeout: 420000 });
   for (const file of await migrationFiles()) await applyFile(project, file, { singleTransaction: true });
+  await psql(project, `alter role atlas_app with password '${scramVerifier(secrets.appDbPassword)}';`, { label: "Contraseña de atlas_app" });
+
+  // Usuarios ficticios desde un contenedor efímero en la red interna. El token de administración caduca
+  // en 60 s y viaja por la entrada estándar, nunca como argumento ni variable del contenedor (SR-T-03).
+  const job = JSON.stringify({ token: serviceRoleToken(secrets.jwtSecret), password: fictitiousPassword, emails });
+  await withInput([...compose, "--profile", "setup", "run", "--rm", "--no-deps", "-T", "users"], job, {
+    label: "Usuarios ficticios",
+    env,
+    timeout: 300000,
+  });
   await applyFile(project, "supabase/seed.sql", { singleTransaction: true });
+
+  const ports = { db: await publishedPort(project, "db", 5432), auth: await publishedPort(project, "gateway", 8080) };
+  const authFile = await writeEnvFile(secretsDir, "auth.env", {
+    ATLAS_AUTH_JWT_SECRET: secrets.jwtSecret,
+    ATLAS_AUTH_DB_PASSWORD: secrets.authDbPassword,
+  });
+  const appFile = await writeEnvFile(secretsDir, "app.env", {
+    ATLAS_SUPABASE_URL: `http://127.0.0.1:${ports.auth}`,
+    ATLAS_SUPABASE_ANON_KEY: anonKey(secrets.jwtSecret),
+    ATLAS_DATABASE_URL: `postgres://atlas_app:${secrets.appDbPassword}@127.0.0.1:${ports.db}/postgres`,
+    ATLAS_APP_ORIGIN: appOrigin,
+    ATLAS_HMAC_KEY: secrets.hmacKey,
+  });
+  // composeEnv contiene secretos: solo para recrear servicios del mismo proyecto en las pruebas. Lleva los puertos
+  // ya asignados para que un servicio recreado conserve su publicación.
+  const composeEnv = { ...env, ATLAS_DB_PORT: String(ports.db), ATLAS_AUTH_PORT: String(ports.auth) };
+  return { ports, files: { auth: authFile, app: appFile }, composeEnv };
 }
 
 export async function stop(project = defaultProject) {
@@ -111,8 +209,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const command = process.argv[2];
   try {
     if (command === "reset") {
-      await reset();
-      console.log(`Base local lista en ${await docker([...composeArgs(defaultProject), "port", "db", "5432"])}.`);
+      const { ports, files } = await reset();
+      console.log(`Base local lista en 127.0.0.1:${ports.db} y Auth en http://127.0.0.1:${ports.auth}/auth/v1.`);
+      console.log(`Secretos de desarrollo regenerados en ${files.app} (aplicación) y ${files.auth} (Auth).`);
     } else if (command === "stop") {
       await stop();
       console.log("Base local detenida. El volumen se conserva hasta el próximo reset.");

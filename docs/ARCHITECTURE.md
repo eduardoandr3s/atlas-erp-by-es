@@ -56,8 +56,19 @@ El [`Dockerfile`](../Dockerfile) y [`compose.yaml`](../compose.yaml) reproducen 
 
 ## Base de datos local
 
-`supabase/compose.yaml` ejecuta la imagen PostgreSQL de Supabase fijada por digest y publicada solo en 127.0.0.1. Se descartó el CLI de Supabase porque con Docker publica la base en todas las interfaces. La carpeta `supabase/` sigue su convención (`migrations`, `seed.sql`, `tests`) para poder adoptarlo con Supabase Auth.
+`supabase/compose.yaml` ejecuta la imagen PostgreSQL de Supabase fijada por digest y publicada solo en 127.0.0.1. Se descartó el CLI de Supabase porque con Docker publica la base en todas las interfaces. La carpeta `supabase/` sigue su convención (`migrations`, `seed.sql`, `tests`).
 
 - `scripts/local-database.mjs` recrea la base y aplica cada migración en su propia transacción con `psql` dentro del contenedor. No hay seguimiento de migraciones: cada `reset` parte de cero. Antes de cualquier entorno compartido habrá que adoptar uno.
 - Las pruebas usan pgTAP de la imagen, sin dependencias npm. Cambian al rol `authenticated` para que RLS se aplique.
 - El flujo `quality` ejecuta `npm run test:db` después de la verificación del contenedor.
+- `db:reset` arranca también Supabase Auth (GoTrue `v2.199.0`, la versión del CLI 3.7.0) sin publicar puertos y una pasarela nginx con una lista blanca de rutas en 127.0.0.1. Los usuarios ficticios se crean desde un contenedor efímero de la imagen de Node ya fijada.
+
+## Sesión en Next.js
+
+Ver el [diseño](../openspec/changes/add-authenticated-session/design.md) del cambio `add-authenticated-session`. Las decisiones y sus alternativas están allí; aquí, su reparto en el código:
+
+- `src/server/` contiene el código de solo servidor: configuración (`config-rules.ts`), cliente de Auth y validación de la sesión (`auth.ts`), adaptador transaccional (`transaction.ts` y `database.ts` sobre `pg`), límite de intentos (`login-limiter.ts`) y registro de eventos de seguridad (`security-log.ts`). Los módulos sin dependencias de Next.js se prueban con `node:test` (`npm run test:unit`).
+- `src/proxy.ts` solo renueva la sesión. Los manejadores `POST /auth/login`, `POST /auth/logout` y `POST /company/select`, comprueban el origen y, salvo el inicio de sesión, la sesión. Las páginas `/company` y `/workspace` validan la sesión; `/login` es pública.
+- `src/instrumentation.ts` impide arrancar con secretos ajenos o fuera del bucle local.
+- Dependencias nuevas: `@supabase/ssr` 0.12.7 y `@supabase/supabase-js` 2.120.0 para la sesión con cookies, y `pg` 8.23.1 para PostgreSQL. Ninguna declara scripts de instalación y todas superan la espera de 7 días desde su publicación. `supabase-js` incluye clientes de PostgREST, Storage y Realtime que no se usan.
+- El flujo `quality` ejecuta `npm run test:unit` tras la prueba de humo y `npm run test:session` tras la base de datos.

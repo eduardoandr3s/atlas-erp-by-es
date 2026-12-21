@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { applyFile, checkTapOutput, composeArgs, docker, reset, testFiles } from "../scripts/local-database.mjs";
+import { fictitiousEmails } from "../scripts/local-secrets.mjs";
 
 // Proyecto propio por ejecución: no toca la base de desarrollo ni otras pruebas.
 const project = `atlas-erp-db-test-${process.pid}-${Date.now()}`;
+let secretsDir;
 
 async function verify() {
-  // Puerto libre de 127.0.0.1. Las pruebas usan psql dentro del contenedor.
-  await reset(project, { port: 0 });
+  // Puertos libres de 127.0.0.1 y secretos efímeros: no toca .atlas/ ni la base de desarrollo.
+  // Las pruebas usan psql dentro del contenedor.
+  secretsDir = await mkdtemp(join(tmpdir(), "atlas-db-test-"));
+  await reset(project, { port: 0, authPort: 0, secretsDir });
   const published = await docker([...composeArgs(project), "port", "db", "5432"]);
   assert.match(published, /^127\.0\.0\.1:\d+$/, `Publicación inesperada: ${published}`);
 
@@ -54,6 +60,21 @@ test("la base local aísla las sociedades y sus delegaciones", { timeout: 600000
   } catch (error) {
     cleanup = error;
   }
+  if (secretsDir) await rm(secretsDir, { recursive: true, force: true });
   if (failure && cleanup) throw new AggregateError([failure, cleanup], "Fallaron la verificación y la retirada.");
   if (failure || cleanup) throw failure ?? cleanup;
+});
+
+test("la recreación falla si falta un usuario ficticio", { timeout: 600000 }, async () => {
+  const incomplete = `atlas-erp-db-seed-test-${process.pid}-${Date.now()}`;
+  const directory = await mkdtemp(join(tmpdir(), "atlas-db-seed-"));
+  try {
+    await assert.rejects(
+      reset(incomplete, { port: 0, authPort: 0, secretsDir: directory, emails: fictitiousEmails.slice(0, 3) }),
+      /4 usuarios ficticios/,
+    );
+  } finally {
+    await docker([...composeArgs(incomplete), "down", "--volumes", "--remove-orphans", "--timeout", "10"]);
+    await rm(directory, { recursive: true, force: true });
+  }
 });
