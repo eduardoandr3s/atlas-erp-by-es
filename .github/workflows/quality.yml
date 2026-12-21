@@ -130,5 +130,9 @@ jobs:
       - name: Verificar el contenedor
         run: npm run test:container
 
+      # Base desechable en el daemon efímero del ejecutor, publicada solo en 127.0.0.1, sin secretos ni bases remotas.
+      - name: Verificar la base de datos
+        run: npm run test:db
+
       - name: Comprobar que el bloqueo no cambió al terminar
         run: git diff --exit-code HEAD -- package.json package-lock.json

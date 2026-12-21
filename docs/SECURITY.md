@@ -10,6 +10,10 @@ Comprobar el contexto en cada solicitud y revalidarlo al escribir. Prohibir auto
 
 En PostgreSQL aplicar RLS a tablas de negocio, relaciones y eventos expuestos. Restringir filas leídas y afectadas, y comprobar también el estado resultante al insertar o modificar. Denegar operaciones sin política y borrados ordinarios. Excluir propietarios de tablas, service role y roles con BYPASSRLS del flujo normal. Limitar privilegios de funciones, vistas y columnas. Filtrar antes de agregar y paginar. Aislar el contexto por transacción en conexiones reutilizadas. Revisar también acceso por API directa.
 
+### Contexto en PostgreSQL
+
+Las políticas de las tablas de pertenencia leen el usuario de `request.jwt.claims` y la sociedad activa del ajuste de transacción `app.company_id`, y exigen una membresía activa en ella. Sin contexto válido no devuelven filas. El servidor debe conectarse con un rol sin `BYPASSRLS` y fijar el contexto solo con ajustes locales a cada transacción. Ver los [requisitos del adaptador](../openspec/changes/add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor) y las [pruebas pgTAP](../supabase/tests/tenancy.test.sql).
+
 ## Matriz de acceso
 
 | Prueba ficticia | Resultado esperado |

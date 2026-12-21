@@ -53,3 +53,11 @@ El [`Dockerfile`](../Dockerfile) y [`compose.yaml`](../compose.yaml) reproducen 
 - `.dockerignore` funciona como lista blanca. Un archivo nuevo necesario para compilar debe añadirse explícitamente.
 - La ejecución usa el usuario `node`, solo lectura con `/tmp` temporal, sin capacidades, `no-new-privileges` e `init`, publicada solo en `127.0.0.1`. Funcionalidades que escriban en `.next/cache` necesitarán un volumen temporal propio.
 - El flujo `quality` ejecuta `npm run test:container` tras los controles de origen, auditoría y prueba de humo. No inicia sesión en registros ni publica la imagen.
+
+## Base de datos local
+
+`supabase/compose.yaml` ejecuta la imagen PostgreSQL de Supabase fijada por digest y publicada solo en 127.0.0.1. Se descartó el CLI de Supabase porque con Docker publica la base en todas las interfaces. La carpeta `supabase/` sigue su convención (`migrations`, `seed.sql`, `tests`) para poder adoptarlo con Supabase Auth.
+
+- `scripts/local-database.mjs` recrea la base y aplica cada migración en su propia transacción con `psql` dentro del contenedor. No hay seguimiento de migraciones: cada `reset` parte de cero. Antes de cualquier entorno compartido habrá que adoptar uno.
+- Las pruebas usan pgTAP de la imagen, sin dependencias npm. Cambian al rol `authenticated` para que RLS se aplique.
+- El flujo `quality` ejecuta `npm run test:db` después de la verificación del contenedor.

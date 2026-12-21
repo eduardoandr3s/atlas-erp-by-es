@@ -19,6 +19,10 @@ instalacion N -- N contacto (mediante site_contacts)
 
 La identidad de autenticación puede participar en varias sociedades. Los roles asignados pertenecen al contexto de la membresía. Un tercero pertenece a una sociedad y puede tener ambos perfiles. Para cada perfil comercial hay un código único en su sociedad. La clave fiscal propuesta combina sociedad, país emisor, tipo y valor normalizado cuando existe, incluso en fichas archivadas. Conservarla como texto para preservar letras y ceros iniciales.
 
+## Pertenencia implementada
+
+La [primera migración](../supabase/migrations/20261220000000_tenancy_foundation.sql) concreta la parte superior del modelo con `companies`, `branches`, `memberships` y `membership_branches`. Las claves compuestas con `company_id` impiden autorizar a una membresía una delegación de otra sociedad. La revocación se expresa con `status` y `revoked_at`, sin borrar filas. Los roles y permisos y la auditoría llegarán en incrementos posteriores. Ver el [diseño del cambio](../openspec/changes/add-tenancy-foundation/design.md).
+
 ## Delegaciones e instalaciones
 
 Cada cliente tiene una delegación principal obligatoria y cero o más adicionales de la misma sociedad. Cada par cliente y delegación aparece una sola vez. Una restricción de unicidad para la principal evitaría dos principales pero permitiría cero. Comprobar también la existencia al confirmar el alta o cambio de principal y serializar reasignaciones del mismo cliente.
