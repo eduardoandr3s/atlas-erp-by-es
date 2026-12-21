@@ -11,3 +11,14 @@ from (values
   ('ATLAS-CL', 'SCL', 'Santiago')
 ) as b (company_code, code, name)
 join public.companies c on c.code = b.company_code;
+
+-- Rol de administración de cada sociedad, sin asignaciones porque no hay usuarios.
+insert into public.roles (company_id, code, name)
+select c.id, 'ADMIN', 'Administración'
+from public.companies c
+where c.code in ('ATLAS-ES', 'ATLAS-CL');
+
+insert into public.role_permissions (company_id, role_id, permission_code)
+select r.company_id, r.id, 'access.manage'
+from public.roles r
+where r.code = 'ADMIN';

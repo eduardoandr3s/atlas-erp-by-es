@@ -21,7 +21,24 @@ La identidad de autenticación puede participar en varias sociedades. Los roles 
 
 ## Pertenencia implementada
 
-La [primera migración](../supabase/migrations/20261220000000_tenancy_foundation.sql) concreta la parte superior del modelo con `companies`, `branches`, `memberships` y `membership_branches`. Las claves compuestas con `company_id` impiden autorizar a una membresía una delegación de otra sociedad. La revocación se expresa con `status` y `revoked_at`, sin borrar filas. Los roles y permisos y la auditoría llegarán en incrementos posteriores. Ver el [diseño del cambio](../openspec/changes/add-tenancy-foundation/design.md).
+La [primera migración](../supabase/migrations/20261220000000_tenancy_foundation.sql) concreta la parte superior del modelo con `companies`, `branches`, `memberships` y `membership_branches`. Las claves compuestas con `company_id` impiden autorizar a una membresía una delegación de otra sociedad. La revocación se expresa con `status` y `revoked_at`, sin borrar filas. La auditoría llegará en un incremento posterior. Ver el [diseño del cambio](../openspec/changes/add-tenancy-foundation/design.md).
+
+## Roles y permisos
+
+Propuesta pendiente de aprobación en [autorización contextual](../openspec/changes/add-contextual-authorization/proposal.md). La [migración](../supabase/migrations/20261221000000_contextual_authorization.sql) añade el catálogo `permissions`, definido por las migraciones con ámbito de sociedad o de delegación, los roles configurables por sociedad (`roles`, `role_permissions`) y las asignaciones `membership_roles`. Una asignación sin delegación cubre la sociedad y todas las delegaciones autorizadas a la membresía; con delegación, solo esa. Una asignación solo se crea en una membresía activa y en una delegación autorizada. No se borra ni se modifica: solo se revoca, con la fecha de la base. Retirar una delegación o revocar una membresía revoca las afectadas, y la base rechaza modificar una autorización de delegación, cambiar el usuario de una membresía o vaciar esas tablas.
+
+`private.has_permission(permiso, delegación)` evalúa el permiso para el usuario y la sociedad activa de la transacción y devuelve `false` ante cualquier duda. Patrón de referencia para las tablas de los módulos:
+
+```sql
+-- company_id y branch_id no nulos, con foreign key (company_id, branch_id) references public.branches (company_id, id)
+create policy example_select on public.example for select to authenticated
+  using (company_id = (select private.active_company_id()) and private.has_permission('example.read', branch_id));
+create policy example_update on public.example for update to authenticated
+  using (company_id = (select private.active_company_id()) and private.has_permission('example.write', branch_id))
+  with check (company_id = (select private.active_company_id()) and private.has_permission('example.write', branch_id));
+```
+
+Cada módulo rechaza además las escrituras nuevas en delegaciones inactivas. Ver el [contrato completo](../openspec/changes/add-contextual-authorization/design.md#contrato-para-los-módulos-sr-d-03).
 
 ## Delegaciones e instalaciones
 
