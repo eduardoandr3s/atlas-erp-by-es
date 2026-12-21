@@ -52,7 +52,7 @@ npm run test:db    # base desechable con las pruebas pgTAP de supabase/tests
 npm run db:stop    # detiene la base y conserva el volumen
 ```
 
-`db:reset` borra los datos anteriores. La base escucha solo en `127.0.0.1:54322` (cambia el puerto con `ATLAS_DB_PORT`). Conéctate con el usuario `postgres` y la contraseña de desarrollo `atlas-local-only`, que no es un secreto y no debe reutilizarse fuera del equipo. Ese usuario omite RLS: para comprobar el aislamiento usa las pruebas, que cambian al rol `authenticated`. La semilla contiene Atlas ES y Atlas CL con sus delegaciones, sin usuarios.
+`db:reset` borra los datos anteriores. La base escucha solo en `127.0.0.1:54322` (cambia el puerto con `ATLAS_DB_PORT`). Conéctate con el usuario `postgres` y la contraseña de desarrollo `atlas-local-only`, que no es un secreto y no debe reutilizarse fuera del equipo. Ese usuario omite RLS: para comprobar el aislamiento usa las pruebas, que cambian al rol `authenticated`. La semilla contiene Atlas ES y Atlas CL con sus delegaciones y un rol de administración en cada una, sin usuarios.
 
 Si una migración falla, `db:reset` termina con error y deja la base sin semilla: corrígela y repítelo. Los scripts ignoran a propósito un `compose.override.yaml` o un `.env` en `supabase/`. Si una ejecución se interrumpe, retira sus restos con `docker compose -p <proyecto> down --volumes`, donde el proyecto empieza por `atlas-erp-db-test-` y aparece en `docker compose ls --all`. El modelo, el contexto de sesión y sus límites están en el [diseño del cambio](openspec/changes/add-tenancy-foundation/design.md).
 

@@ -16,7 +16,7 @@ Evaluar rol configurable, acción, membresía, sociedad, delegación y estado co
 
 ## Consecuencias y riesgos
 
-Aumentan las combinaciones de prueba. Verificar revocación y separación de permisos en cada ámbito. Queda abierta la granularidad de asignación de roles.
+Aumentan las combinaciones de prueba. Verificar revocación y separación de permisos en cada ámbito. Queda abierta la granularidad de asignación de roles. La [autorización contextual](../../openspec/changes/add-contextual-authorization/proposal.md), pendiente de aprobación, propone rol por membresía con delegación opcional.
 
 ## Referencias
 
