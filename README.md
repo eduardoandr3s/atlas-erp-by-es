@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos local](#base-de-datos-local) con sociedades, delegaciones y membresías aisladas por RLS, sin conexión con la aplicación todavía. La autenticación y los módulos empresariales siguen pendientes. Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
+**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos local](#base-de-datos-local) con sociedades, delegaciones y membresías aisladas por RLS, sin conexión con la aplicación todavía. La autenticación y los módulos empresariales siguen pendientes. Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
 
 ## Arranque desde una copia limpia
 
@@ -25,6 +25,22 @@ npm test
 ```
 
 La comprobación de tipos genera primero los tipos de rutas de Next.js. La prueba de humo requiere una compilación actualizada. Arranca el servidor de producción en un puerto efímero, comprueba la respuesta HTTP y lo cierra. Para revisar manualmente la compilación, ejecuta `npm run start` y abre la misma dirección local. No se publica nada.
+
+## Arranque con Docker
+
+Alternativa que no depende de las versiones de Node y npm del equipo. Requiere Docker Engine y Docker Compose con `up --wait-timeout` (probado con Docker 29.10.1 y Compose 5.8.1) y acceso a Docker Hub y al registro de npm. Desde la raíz, ejecuta
+
+```sh
+docker compose up --build
+```
+
+Abre <http://127.0.0.1:3100>. Para usar otro puerto local, antepón `ATLAS_WEB_PORT=3101`. Detén el servicio con Ctrl+C y retíralo con `docker compose down`. La imagen compila la aplicación de producción con la versión de Node de `.nvmrc` y la de npm de `packageManager`, sin servidor de desarrollo ni recarga en caliente. Se ejecuta con un usuario sin privilegios, sistema de archivos de solo lectura y sin capacidades del kernel, y solo se publica en la interfaz local.
+
+- La compilación instala desde el bloqueo sin la comprobación de origen ni la auditoría. Si cambiaste el manifiesto o el bloqueo, ejecuta antes los dos primeros comandos de la [secuencia de integración continua](#integración-continua).
+- No crees `compose.override.yaml` ni un `.env` junto a `compose.yaml`. Compose los aplica automáticamente y pueden anular el endurecimiento o publicar el puerto en otras interfaces.
+- `npm run test:container` construye y arranca la imagen con una etiqueta propia en un puerto libre e ignora esos archivos. Comprueba la respuesta, las versiones, el usuario, el solo lectura, las capacidades, los montajes, los espacios de nombres compartidos, la interfaz publicada y que el `Dockerfile` solo use la base fijada por digest. Al terminar retira su contenedor, su red y su imagen y conserva `atlas-erp-web:local`. Si se interrumpe a la fuerza, retira los restos con `docker compose -p <proyecto> down --rmi all`, donde el proyecto empieza por `atlas-erp-test-` y aparece en `docker compose ls --all`. Si se interrumpió antes de crear el contenedor, el proyecto no aparece: lista las imágenes con `docker image ls 'atlas-erp-web:atlas-erp-test-*'` y retíralas con `docker image rm`.
+
+Las decisiones y sus límites están en el [diseño del cambio](openspec/changes/add-container-environment/design.md).
 
 ## Base de datos local
 
@@ -63,6 +79,7 @@ npm run typecheck
 npm run build
 npm test
 # Requiere Docker
+npm run test:container
 npm run test:db
 git diff --exit-code HEAD -- package.json package-lock.json
 ```
@@ -74,9 +91,10 @@ git diff --exit-code HEAD -- package.json package-lock.json
 - Origen del bloqueo: se comprueba antes de cualquier comando npm. Falla si existe `npm-shrinkwrap.json`, `yarn.lock` o `.npmrc`, o si alguna entrada de `package-lock.json` no tiene la URL `resolved` del registro público para su ruta y versión, carece de integridad sha512 o usa `name`, `link` o `hasShrinkwrap`. El registro lista las claves afectadas. Suele indicar un bloqueo editado a mano o generado contra otro registro: regenéralo con npm 11.19.1 y revisa el diff antes de subirlo. Un bloqueo ausente, vacío o con JSON inválido también falla aquí.
 - Instalación, árbol de dependencias o bloqueo: con `EUSAGE`, `ELSPROBLEMS` o un bloqueo modificado, el manifiesto y el bloqueo no concuerdan. Con `EINTEGRITY`, la integridad de una entrada no corresponde al tarball publicado: no regeneres el bloqueo a ciegas y revisa quién cambió esa entrada. Regenera el bloqueo solo con npm 11.19.1, como se explica en [integración continua](docs/ARCHITECTURE.md#integración-continua). Ante errores de red o del registro, como `ECONNRESET` o respuestas 5xx, reintenta sin tocar el bloqueo.
 - Auditoría: hay avisos High o Critical o el registro no respondió. Revisa el aviso original antes de cambiar dependencias y no uses `npm audit fix --force`. Si falló el registro, reintenta cuando se recupere.
+- Contenedor: el registro del paso incluye la salida de `docker compose`. Un fallo al descargar la imagen base desde Docker Hub suele ser transitorio: reintenta sin cambiar el digest. Si la prueba indica una aserción, el `Dockerfile` o `compose.yaml` han perdido una protección o la página cambió.
 - Resto de pasos: repite su comando en local.
 
-**Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `scripts/`, `supabase/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario.
+**Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `Dockerfile`, `.dockerignore`, `compose.yaml`, cualquier `compose.override.*`, `scripts/`, `supabase/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario.
 
 ## Rutas de lectura
 

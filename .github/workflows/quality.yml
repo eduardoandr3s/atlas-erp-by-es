@@ -126,6 +126,10 @@ jobs:
       - name: Prueba de humo HTTP
         run: npm test
 
+      # Tras los controles de origen y auditoría. Construye y prueba la imagen en el daemon efímero del ejecutor sin iniciar sesión en registros ni publicarla.
+      - name: Verificar el contenedor
+        run: npm run test:container
+
       # Base desechable en el daemon efímero del ejecutor, publicada solo en 127.0.0.1, sin secretos ni bases remotas.
       - name: Verificar la base de datos
         run: npm run test:db

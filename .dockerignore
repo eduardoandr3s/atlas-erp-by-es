@@ -1,0 +1,10 @@
+# Lista blanca: solo entra en el contexto lo necesario para instalar y compilar.
+*
+!package.json
+!package-lock.json
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!src/
+# Ningún archivo oculto de src/ (por ejemplo .env.local o .npmrc).
+src/**/.*
