@@ -1,5 +1,5 @@
 // Secretos de desarrollo de la base y de Auth locales. Se generan de nuevo en cada db:reset y se guardan
-// separados por consumidor (ver openspec/changes/add-authenticated-session/design.md, SR-D-02):
+// separados por consumidor (ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md, SR-D-02):
 // auth.env solo para Auth y este script; app.env solo para la aplicación.
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { chmod, mkdir, open } from "node:fs/promises";

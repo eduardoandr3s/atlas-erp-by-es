@@ -1,5 +1,5 @@
 // Integración de la sesión: Supabase Auth, base y aplicación compilada reales, publicadas solo en 127.0.0.1.
-// Requiere `npm run build`. Ver openspec/changes/add-authenticated-session/design.md, «Pruebas».
+// Requiere `npm run build`. Ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md, «Pruebas».
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";

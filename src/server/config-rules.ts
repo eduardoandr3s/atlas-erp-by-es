@@ -1,5 +1,5 @@
 // Reglas de configuración del servidor, sin dependencias de Next.js para poder probarlas con node:test.
-// Ver openspec/changes/add-authenticated-session/design.md, «Secretos y usuarios de desarrollo».
+// Ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md, «Secretos y usuarios de desarrollo».
 
 export type AppConfig = {
   readonly supabaseUrl: string;

@@ -1,6 +1,6 @@
 # ADR 0002 · Stack tecnológico
 
-**Estado** — Decisión aprobada (D02). Arranque web aprobado. Supabase Auth local, la sesión en Next.js y el acceso a PostgreSQL con `pg` desde el servidor se implementan en [`add-authenticated-session`](../../openspec/changes/add-authenticated-session/design.md). Los módulos de negocio siguen pendientes.
+**Estado** — Decisión aprobada (D02). Arranque web aprobado. Supabase Auth local, la sesión en Next.js y el acceso a PostgreSQL con `pg` desde el servidor se implementan en [`add-authenticated-session`](../../openspec/changes/archive/2026-12-21-add-authenticated-session/design.md). Los módulos de negocio siguen pendientes.
 
 ## Contexto
 

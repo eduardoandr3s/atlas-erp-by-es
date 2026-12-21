@@ -1,6 +1,6 @@
 // Límite de intentos de inicio de sesión. Frena por cuenta sin rechazar y nunca usa la dirección del cliente,
 // que Next.js 16 con next start solo expone mediante una cabecera falsificable.
-// Ver openspec/changes/add-authenticated-session/design.md, «Límite de intentos (SR-D-01, SR-R-01)».
+// Ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md, «Límite de intentos (SR-D-01, SR-R-01)».
 
 // Resultado de la evaluación en Auth: solo «failure» cuenta como fallo evaluado.
 export type EvaluationOutcome = "success" | "failure" | "error";
