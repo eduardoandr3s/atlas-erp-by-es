@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. La base de datos, la autenticación y los módulos empresariales siguen pendientes. Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
+**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos local](#base-de-datos-local) con sociedades, delegaciones y membresías aisladas por RLS, sin conexión con la aplicación todavía. La autenticación y los módulos empresariales siguen pendientes. Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
 
 ## Arranque desde una copia limpia
 
@@ -26,6 +26,20 @@ npm test
 
 La comprobación de tipos genera primero los tipos de rutas de Next.js. La prueba de humo requiere una compilación actualizada. Arranca el servidor de producción en un puerto efímero, comprueba la respuesta HTTP y lo cierra. Para revisar manualmente la compilación, ejecuta `npm run start` y abre la misma dirección local. No se publica nada.
 
+## Base de datos local
+
+Requiere Docker con Compose (probado con Docker 29.10.1 y Compose 5.8.1) y acceso a `public.ecr.aws`. La imagen PostgreSQL de Supabase solo se publica para `linux/amd64`.
+
+```sh
+npm run db:reset   # recrea la base, aplica supabase/migrations y supabase/seed.sql
+npm run test:db    # base desechable con las pruebas pgTAP de supabase/tests
+npm run db:stop    # detiene la base y conserva el volumen
+```
+
+`db:reset` borra los datos anteriores. La base escucha solo en `127.0.0.1:54322` (cambia el puerto con `ATLAS_DB_PORT`). Conéctate con el usuario `postgres` y la contraseña de desarrollo `atlas-local-only`, que no es un secreto y no debe reutilizarse fuera del equipo. Ese usuario omite RLS: para comprobar el aislamiento usa las pruebas, que cambian al rol `authenticated`. La semilla contiene Atlas ES y Atlas CL con sus delegaciones, sin usuarios.
+
+Si una migración falla, `db:reset` termina con error y deja la base sin semilla: corrígela y repítelo. Los scripts ignoran a propósito un `compose.override.yaml` o un `.env` en `supabase/`. Si una ejecución se interrumpe, retira sus restos con `docker compose -p <proyecto> down --volumes`, donde el proyecto empieza por `atlas-erp-db-test-` y aparece en `docker compose ls --all`. El modelo, el contexto de sesión y sus límites están en el [diseño del cambio](openspec/changes/add-tenancy-foundation/design.md).
+
 Si npm ci detecta discrepancias, revisa el manifiesto y el bloqueo juntos. No omitas los controles de dependencias. Consulta [versiones y limitaciones](docs/ARCHITECTURE.md#primer-arranque-local).
 
 ## Integración continua
@@ -48,6 +62,8 @@ npm run lint
 npm run typecheck
 npm run build
 npm test
+# Requiere Docker
+npm run test:db
 git diff --exit-code HEAD -- package.json package-lock.json
 ```
 
@@ -60,7 +76,7 @@ git diff --exit-code HEAD -- package.json package-lock.json
 - Auditoría: hay avisos High o Critical o el registro no respondió. Revisa el aviso original antes de cambiar dependencias y no uses `npm audit fix --force`. Si falló el registro, reintenta cuando se recupere.
 - Resto de pasos: repite su comando en local.
 
-**Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario.
+**Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `scripts/`, `supabase/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario.
 
 ## Rutas de lectura
 

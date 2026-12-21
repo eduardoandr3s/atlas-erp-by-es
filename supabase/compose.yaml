@@ -1,0 +1,28 @@
+# Base PostgreSQL local con la imagen de Supabase. Ver README, «Base de datos local».
+# Usa npm run db:reset y npm run db:stop. Compose fusionaría un compose.override.yaml y leería un .env
+# junto a este archivo si existieran; los scripts los ignoran a propósito.
+name: atlas-erp-db
+
+services:
+  db:
+    # Versión que usa el CLI de Supabase 3.7.0, fijada por el digest de su índice (solo linux/amd64).
+    image: public.ecr.aws/supabase/postgres:17.12.0.009@sha256:284152f16ba3f38a86092f53e7b9b7a42a32d01ef9f1f23d430413a1af3b22a5
+    environment:
+      # Valor de desarrollo, no un secreto. La base solo es accesible desde este equipo.
+      POSTGRES_PASSWORD: atlas-local-only
+    ports:
+      # Solo la interfaz local. ATLAS_DB_PORT cambia el puerto y 0 elige uno libre.
+      - "127.0.0.1:${ATLAS_DB_PORT:-54322}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username", "postgres", "--host", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  db-data:

@@ -43,3 +43,11 @@ El flujo [`quality`](../.github/workflows/quality.yml) repite en GitHub Actions 
 - Antes de cualquier comando npm, el flujo exige que cada paquete del bloqueo proceda de `registry.npmjs.org` con la URL de su ruta y versión e integridad sha512, sin alias, enlaces ni `hasShrinkwrap`, y rechaza `npm-shrinkwrap.json`, `yarn.lock` y `.npmrc`. Después, `npm ci --prefer-online` comprueba que esa integridad sea la del tarball publicado. El control no inspecciona el contenido de las dependencias empaquetadas. Adoptar un registro privado, dependencias de git, alias, workspaces o un `.npmrc` exige ajustar [la regla](../.github/scripts/check-lockfile-sources.jq) en el mismo cambio.
 - Modificar el bloqueo solo con npm 11.19.1. Versiones anteriores eliminan campos de plataforma y npm no reaplica un override sobre una entrada ya bloqueada. Seguir el [procedimiento de regeneración](../openspec/changes/archive/2026-12-20-setup-quality-pipeline/design.md#override-de-cross-spawn).
 - `actions/checkout` 7.0.1 y `actions/setup-node` 7.2.0 se fijan por SHA completo. Al actualizarlas, contrastar el SHA con la etiqueta de su repositorio oficial y revisar sus entradas, en especial `persist-credentials` y `package-manager-cache`.
+
+## Base de datos local
+
+`supabase/compose.yaml` ejecuta la imagen PostgreSQL de Supabase fijada por digest y publicada solo en 127.0.0.1. Se descartó el CLI de Supabase porque con Docker publica la base en todas las interfaces. La carpeta `supabase/` sigue su convención (`migrations`, `seed.sql`, `tests`) para poder adoptarlo con Supabase Auth.
+
+- `scripts/local-database.mjs` recrea la base y aplica cada migración en su propia transacción con `psql` dentro del contenedor. No hay seguimiento de migraciones: cada `reset` parte de cero. Antes de cualquier entorno compartido habrá que adoptar uno.
+- Las pruebas usan pgTAP de la imagen, sin dependencias npm. Cambian al rol `authenticated` para que RLS se aplique.
+- El flujo `quality` ejecuta `npm run test:db` después de la prueba de humo.
