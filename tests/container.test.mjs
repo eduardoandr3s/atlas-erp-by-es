@@ -104,6 +104,8 @@ async function verify() {
   // La propiedad de root protege /app aunque se retirara el modo de solo lectura.
   assert.equal(await inContainer("stat", "-c", "%u", "/app", "/app/.next", "/app/node_modules"), "0\n0\n0");
   await assert.rejects(inContainer("touch", "/app/write-probe"), "El directorio de la aplicación admite escritura.");
+  // Los secretos locales de db:reset nunca entran en la imagen.
+  await assert.rejects(inContainer("test", "-e", "/app/.atlas"), "La imagen contiene .atlas/.");
   const status = await inContainer("cat", "/proc/1/status");
   assert.match(status, /^CapEff:\s+0+$/m, "El proceso conserva capacidades efectivas.");
   assert.match(status, /^CapBnd:\s+0+$/m, "El proceso conserva capacidades en el conjunto límite.");

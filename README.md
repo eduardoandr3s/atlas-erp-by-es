@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos local](#base-de-datos-local) con sociedades, delegaciones, membresías y roles por delegación aislados por RLS, sin conexión con la aplicación todavía. La administración de accesos, la autenticación y los módulos empresariales siguen pendientes. Ver también la [plataforma multiempresa](openspec/specs/tenancy-foundation/spec.md), la [autorización contextual](openspec/specs/contextual-authorization/spec.md) y el [contenedor](openspec/specs/container-environment/spec.md). Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
+**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos y un Supabase Auth locales](#base-de-datos-y-auth-locales) con sociedades, delegaciones, membresías y roles por delegación aislados por RLS. Con ellos la aplicación permite iniciar sesión con usuarios ficticios, elegir sociedad y ver las delegaciones y permisos efectivos. La administración de accesos, la navegación completa y los módulos empresariales siguen pendientes. Ver también la [plataforma multiempresa](openspec/specs/tenancy-foundation/spec.md), la [autorización contextual](openspec/specs/contextual-authorization/spec.md), la [sesión autenticada](openspec/changes/add-authenticated-session/proposal.md) y el [contenedor](openspec/specs/container-environment/spec.md). Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
 
 ## Arranque desde una copia limpia
 
@@ -22,9 +22,10 @@ npm run lint
 npm run typecheck
 npm run build
 npm test
+npm run test:unit
 ```
 
-La comprobación de tipos genera primero los tipos de rutas de Next.js. La prueba de humo requiere una compilación actualizada. Arranca el servidor de producción en un puerto efímero, comprueba la respuesta HTTP y lo cierra. Para revisar manualmente la compilación, ejecuta `npm run start` y abre la misma dirección local. No se publica nada.
+`test:unit` ejecuta con `node:test` las pruebas de `tests/unit`, que importan directamente el TypeScript del servidor. La comprobación de tipos genera primero los tipos de rutas de Next.js. La prueba de humo requiere una compilación actualizada. Arranca el servidor de producción en un puerto efímero, comprueba la respuesta HTTP y lo cierra. Para revisar manualmente la compilación, ejecuta `npm run start` y abre la misma dirección local. No se publica nada.
 
 ## Arranque con Docker
 
@@ -42,19 +43,34 @@ Abre <http://127.0.0.1:3100>. Para usar otro puerto local, antepón `ATLAS_WEB_P
 
 Las decisiones y sus límites están en el [diseño del cambio](openspec/changes/archive/2026-12-21-add-container-environment/design.md).
 
-## Base de datos local
+## Base de datos y Auth locales
 
-Requiere Docker con Compose (probado con Docker 29.10.1 y Compose 5.8.1) y acceso a `public.ecr.aws`. La imagen PostgreSQL de Supabase solo se publica para `linux/amd64`.
+Requiere Docker con Compose (probado con Docker 29.10.1 y Compose 5.8.1) y acceso a `public.ecr.aws` y Docker Hub. La imagen PostgreSQL de Supabase solo se publica para `linux/amd64`.
 
 ```sh
-npm run db:reset   # recrea la base, aplica supabase/migrations y supabase/seed.sql
-npm run test:db    # base desechable con las pruebas pgTAP de supabase/tests
-npm run db:stop    # detiene la base y conserva el volumen
+npm run db:reset      # recrea base y Auth con secretos nuevos, migraciones, usuarios ficticios y semilla
+npm run dev           # aplicación en http://127.0.0.1:3100 con .atlas/app.env
+npm run test:db       # base desechable con las pruebas pgTAP de supabase/tests
+npm run test:session  # Auth, base y aplicación compilada desechables (requiere npm run build)
+npm run db:stop       # detiene base y Auth y conserva el volumen
 ```
 
-`db:reset` borra los datos anteriores. La base escucha solo en `127.0.0.1:54322` (cambia el puerto con `ATLAS_DB_PORT`). Conéctate con el usuario `postgres` y la contraseña de desarrollo `atlas-local-only`, que no es un secreto y no debe reutilizarse fuera del equipo. Ese usuario omite RLS: para comprobar el aislamiento usa las pruebas, que cambian al rol `authenticated`. La semilla contiene Atlas ES y Atlas CL con sus delegaciones y un rol de administración en cada una, sin usuarios.
+`db:reset` borra los datos anteriores. La base escucha solo en `127.0.0.1:54322` (cambia el puerto con `ATLAS_DB_PORT`) y la pasarela de Auth en `127.0.0.1:54321` (`ATLAS_AUTH_PORT`). La pasarela solo deja pasar la obtención de tokens, la consulta del usuario, el cierre de sesión y el estado; el resto de la API de Auth, incluida la administración, responde 404. Rechaza con 403 cualquier petición de un navegador (con cabecera `Origin`) y limita las concesiones de token a 5 por segundo. Conéctate a la base con el usuario `postgres` y la contraseña de desarrollo `atlas-local-only`, que no es un secreto y no debe reutilizarse fuera del equipo. Ese usuario omite RLS: para comprobar el aislamiento usa las pruebas o la aplicación, que trabajan como `authenticated`.
 
-Si una migración falla, `db:reset` termina con error y deja la base sin semilla: corrígela y repítelo. Los scripts ignoran a propósito un `compose.override.yaml` o un `.env` en `supabase/`. Si una ejecución se interrumpe, retira sus restos con `docker compose -p <proyecto> down --volumes`, donde el proyecto empieza por `atlas-erp-db-test-` y aparece en `docker compose ls --all`. El modelo, el contexto de sesión y sus límites están en el [diseño del cambio](openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md).
+Cada `db:reset` regenera en `.atlas/` (no versionado, permisos `0600`) dos archivos separados por consumidor: `auth.env`, con el secreto de firma de Auth, solo para Auth y el script, y `app.env`, con la URL de Auth, la clave `anon`, la conexión del rol `atlas_app`, el origen y la clave HMAC de los registros, solo para la aplicación. `npm run dev` y `npm run start` cargan `app.env`. La aplicación se niega a arrancar si recibe el secreto de firma o la contraseña de `postgres`, y también fuera del bucle local, porque el límite de intentos aún no tiene almacén compartido. Tras cada `db:reset` las sesiones anteriores dejan de valer.
+
+La semilla contiene Atlas ES y Atlas CL con sus delegaciones, un rol de administración en cada una y cuatro usuarios ficticios con la contraseña de desarrollo `atlas-local-password`, que no es un secreto:
+
+| Usuario | Acceso |
+|---|---|
+| `ana@atlas.test` | Atlas ES, delegación Madrid. |
+| `bruno@atlas.test` | Atlas ES (Madrid y Barcelona, con el rol de administración) y Atlas CL (Santiago). |
+| `carla@atlas.test` | Membresía revocada: inicia sesión pero no ve ninguna sociedad. |
+| `diego@atlas.test` | Sin membresías. |
+
+El inicio de sesión frena los fallos repetidos por cuenta (a partir del cuarto, de 2 a 30 s de espera). Las sesiones caducan a las 12 h o tras 1 h sin actividad; el último token sigue valiendo hasta 15 min más.
+
+Si una migración falla, `db:reset` termina con error y deja la base sin semilla: corrígela y repítelo. Los scripts ignoran a propósito un `compose.override.yaml` o un `.env` en `supabase/`. Si una ejecución se interrumpe, retira sus restos con `ATLAS_AUTH_JWT_SECRET=x ATLAS_AUTH_DB_PASSWORD=x docker compose -f supabase/compose.yaml --env-file /dev/null -p <proyecto> down --volumes`, donde el proyecto empieza por `atlas-erp-db-test-`, `atlas-erp-db-seed-test-` o `atlas-erp-session-test-` y aparece en `docker compose ls --all`. Los dos valores son marcadores que Compose exige para interpretar el archivo. El modelo y el contexto están en el [diseño de la base](openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md) y la sesión en el [diseño de la sesión](openspec/changes/add-authenticated-session/design.md).
 
 Si npm ci detecta discrepancias, revisa el manifiesto y el bloqueo juntos. No omitas los controles de dependencias. Consulta [versiones y limitaciones](docs/ARCHITECTURE.md#primer-arranque-local).
 
@@ -78,9 +94,11 @@ npm run lint
 npm run typecheck
 npm run build
 npm test
+npm run test:unit
 # Requiere Docker
 npm run test:container
 npm run test:db
+npm run test:session
 git diff --exit-code HEAD -- package.json package-lock.json
 ```
 

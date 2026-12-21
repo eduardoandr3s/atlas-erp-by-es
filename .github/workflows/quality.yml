@@ -23,7 +23,7 @@ jobs:
   quality:
     name: quality
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       OPENSPEC_TELEMETRY: "0"
@@ -126,6 +126,9 @@ jobs:
       - name: Prueba de humo HTTP
         run: npm test
 
+      - name: Pruebas unitarias
+        run: npm run test:unit
+
       # Tras los controles de origen y auditoría. Construye y prueba la imagen en el daemon efímero del ejecutor sin iniciar sesión en registros ni publicarla.
       - name: Verificar el contenedor
         run: npm run test:container
@@ -133,6 +136,11 @@ jobs:
       # Base desechable en el daemon efímero del ejecutor, publicada solo en 127.0.0.1, sin secretos ni bases remotas.
       - name: Verificar la base de datos
         run: npm run test:db
+
+      # Auth, base y aplicación compilada en el daemon efímero, solo en 127.0.0.1, con secretos efímeros
+      # generados y enmascarados en la propia ejecución. Sin servicios remotos de Supabase.
+      - name: Verificar la sesión
+        run: npm run test:session
 
       - name: Comprobar que el bloqueo no cambió al terminar
         run: git diff --exit-code HEAD -- package.json package-lock.json

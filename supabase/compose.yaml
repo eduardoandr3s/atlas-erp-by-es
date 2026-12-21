@@ -1,6 +1,7 @@
-# Base PostgreSQL local con la imagen de Supabase. Ver README, «Base de datos local».
+# Base PostgreSQL y Supabase Auth locales. Ver README, «Base de datos local».
 # Usa npm run db:reset y npm run db:stop. Compose fusionaría un compose.override.yaml y leería un .env
-# junto a este archivo si existieran; los scripts los ignoran a propósito.
+# junto a este archivo si existieran; los scripts los ignoran a propósito. Los secretos llegan solo por el
+# entorno del proceso que lanza Compose, generados por scripts/local-database.mjs en cada recreación.
 name: atlas-erp-db
 
 services:
@@ -23,6 +24,95 @@ services:
       timeout: 5s
       retries: 30
       start_period: 10s
+
+  auth:
+    # GoTrue de la versión que usa el CLI de Supabase 3.7.0, fijado por el digest de su índice.
+    # No publica puertos: solo lo alcanzan la pasarela y el trabajo efímero de usuarios.
+    image: public.ecr.aws/supabase/gotrue:v2.199.0@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      PORT: "9999"
+      API_EXTERNAL_URL: http://127.0.0.1:${ATLAS_AUTH_PORT:-54321}/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${ATLAS_AUTH_DB_PASSWORD:?generado por db:reset}@db:5432/postgres
+      GOTRUE_SITE_URL: ${ATLAS_APP_ORIGIN:-http://127.0.0.1:3100}
+      GOTRUE_URI_ALLOW_LIST: ""
+      GOTRUE_JWT_SECRET: ${ATLAS_AUTH_JWT_SECRET:?generado por db:reset}
+      GOTRUE_JWT_EXP: ${ATLAS_AUTH_JWT_EXP:-900}
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      # Caducidad absoluta y por inactividad. GoTrue las aplica al renovar: el token de acceso vigente
+      # sigue siendo válido hasta su exp (ver design.md, SR-R-02).
+      GOTRUE_SESSIONS_TIMEBOX: ${ATLAS_AUTH_SESSIONS_TIMEBOX:-12h}
+      GOTRUE_SESSIONS_INACTIVITY_TIMEOUT: ${ATLAS_AUTH_SESSIONS_INACTIVITY_TIMEOUT:-1h}
+      # Sin registro abierto, usuarios anónimos, teléfono, correo saliente, proveedores externos ni MFA.
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_SMS_AUTOCONFIRM: "false"
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "false"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "false"
+      GOTRUE_MFA_PHONE_ENROLL_ENABLED: "false"
+      GOTRUE_MFA_PHONE_VERIFY_ENABLED: "false"
+      GOTRUE_MFA_WEB_AUTHN_ENROLL_ENABLED: "false"
+      GOTRUE_MFA_WEB_AUTHN_VERIFY_ENABLED: "false"
+      GOTRUE_PASSWORD_MIN_LENGTH: "12"
+      # Vacío a propósito: con una cabecera enviada por el cliente el límite sería falsificable.
+      # El límite de intentos está en el servidor de la aplicación (ver design.md, SR-D-01).
+      GOTRUE_RATE_LIMIT_HEADER: ""
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 5s
+
+  gateway:
+    # Pasarela mínima: solo reenvía la lista blanca de supabase/gateway/nginx.conf.
+    image: public.ecr.aws/nginx/nginx:1.30.9-alpine@sha256:4707e485f8eeab13417ab3204bd04dcfd4e512bfec1ef2d61d60a51ec66f705b
+    depends_on:
+      auth:
+        condition: service_healthy
+    user: "101:101"
+    ports:
+      - "127.0.0.1:${ATLAS_AUTH_PORT:-54321}:8080"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:8080/auth/v1/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  users:
+    # Trabajo efímero de db:reset: crea los usuarios ficticios llamando a Auth por la red interna.
+    # Recibe el token de administración por la entrada estándar (docker compose run --rm --no-deps -T).
+    profiles: [setup]
+    image: node:24.22.1-trixie-slim@sha256:89c5244bc22a9bc3287d89ebc7e49b9cb5bb84cd40e6175ac3421d5a9f68b95a
+    user: node
+    command: ["node", "/job/create-users.mjs"]
+    volumes:
+      - ./jobs/create-users.mjs:/job/create-users.mjs:ro
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    cap_drop: [ALL]
 
 volumes:
   db-data:
