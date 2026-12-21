@@ -46,7 +46,7 @@ El flujo [`quality`](../.github/workflows/quality.yml) repite en GitHub Actions 
 
 ## Contenedor local
 
-El [`Dockerfile`](../Dockerfile) y [`compose.yaml`](../compose.yaml) reproducen la compilación de producción sin depender de Node y npm del equipo. Las alternativas descartadas y los riesgos están en el [diseño del cambio](../openspec/changes/add-container-environment/design.md).
+El [`Dockerfile`](../Dockerfile) y [`compose.yaml`](../compose.yaml) reproducen la compilación de producción sin depender de Node y npm del equipo. Las alternativas descartadas y los riesgos están en el [diseño del cambio](../openspec/changes/archive/2026-12-21-add-container-environment/design.md).
 
 - Imagen oficial `node:24.22.1-trixie-slim`, fijada por digest literal en cada etapa. Incluye npm 11.19.1. Al actualizar Node, cambiar a la vez `.nvmrc`, `packageManager` si procede y ambas líneas `FROM`, contrastando el digest con `docker buildx imagetools inspect`.
 - `npm ci --ignore-scripts` contra el registro público explícito. Ningún paquete del bloqueo declara scripts de instalación. Una dependencia que los necesite exige revisar esta opción en su propio cambio.

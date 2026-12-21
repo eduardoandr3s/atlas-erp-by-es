@@ -2,7 +2,7 @@
 
 ## Context
 
-`main` contiene una aplicación Next.js sin datos ni sesión y el flujo `quality`. Los ADR [0003](../../../docs/adr/0003-multi-company-architecture.md), [0004](../../../docs/adr/0004-authorization-model.md), [0005](../../../docs/adr/0005-row-level-security.md) y [0011](../../../docs/adr/0011-audit-strategy.md) y la [guía de seguridad](../../../docs/SECURITY.md) describen el modelo previsto: esquema compartido, membresías por sociedad, autorizaciones de delegación, RLS con denegación por defecto y contexto validado en servidor. El [cambio de clientes](../add-customer-management/design.md) depende de esta plataforma.
+`main` contiene una aplicación Next.js sin datos ni sesión y el flujo `quality`. Los ADR [0003](../../../../docs/adr/0003-multi-company-architecture.md), [0004](../../../../docs/adr/0004-authorization-model.md), [0005](../../../../docs/adr/0005-row-level-security.md) y [0011](../../../../docs/adr/0011-audit-strategy.md) y la [guía de seguridad](../../../../docs/SECURITY.md) describen el modelo previsto: esquema compartido, membresías por sociedad, autorizaciones de delegación, RLS con denegación por defecto y contexto validado en servidor. El [cambio de clientes](../../add-customer-management/design.md) depende de esta plataforma.
 
 ## Goals / Non-Goals
 
@@ -45,7 +45,7 @@ Alternativas para la sociedad activa:
 
 - **Ajuste de transacción `app.company_id`** (propuesta). Lo fija el servidor tras validar. Si un cliente pudiera fijarlo, solo restringiría su propia vista, porque las políticas exigen además la membresía activa.
 - Reclamación en el JWT. Requiere reemitir el token al cambiar de sociedad y acoplarse a Supabase Auth, que aún no existe.
-- Sin sociedad activa, unión de todas las membresías. Contradice la regla de no combinar ámbitos de [seguridad](../../../docs/SECURITY.md#fronteras-de-confianza).
+- Sin sociedad activa, unión de todas las membresías. Contradice la regla de no combinar ámbitos de [seguridad](../../../../docs/SECURITY.md#fronteras-de-confianza).
 
 Funciones en un esquema `private` no expuesto, `STABLE` y `search_path` vacío, con `EXECUTE` solo para `authenticated`:
 
@@ -69,7 +69,7 @@ La migración también retira los privilegios por defecto que Supabase concede a
 
 ### Borrado y reactivación
 
-`memberships.user_id` y `membership_branches.membership_id` no usan cascada: borrar un usuario con membresías o una membresía con delegaciones falla y conserva la evidencia que necesitará la auditoría ([ADR 0011](../../../docs/adr/0011-audit-strategy.md)). La revocación se expresa con el estado. La unicidad `(company_id, user_id)` hace que reactivar una membresía conserve sus delegaciones anteriores. El incremento de escritura deberá exigir que se reconfirmen al reactivar.
+`memberships.user_id` y `membership_branches.membership_id` no usan cascada: borrar un usuario con membresías o una membresía con delegaciones falla y conserva la evidencia que necesitará la auditoría ([ADR 0011](../../../../docs/adr/0011-audit-strategy.md)). La revocación se expresa con el estado. La unicidad `(company_id, user_id)` hace que reactivar una membresía conserve sus delegaciones anteriores. El incremento de escritura deberá exigir que se reconfirmen al reactivar.
 
 ### Requisitos para el adaptador del servidor
 

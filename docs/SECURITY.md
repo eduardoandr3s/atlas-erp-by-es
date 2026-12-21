@@ -4,7 +4,7 @@ Modelo previsto. Los ejemplos son criterios de prueba con datos ficticios. El ai
 
 ## Fronteras de confianza
 
-El navegador propone un contexto. El servidor resuelve el actor desde una sesión válida, verifica la membresía activa y exige el permiso de la operación en la misma sociedad y delegación autorizadas para el recurso. RBAC agrupa permisos en roles configurables por sociedad. El estado comercial y el alcance del recurso restringen cada acción. Denegar por defecto. No combinar privilegios de ámbitos distintos. La [autorización contextual](../openspec/changes/add-contextual-authorization/proposal.md), pendiente de aprobación, propone asignar roles por membresía con delegación opcional.
+El navegador propone un contexto. El servidor resuelve el actor desde una sesión válida, verifica la membresía activa y exige el permiso de la operación en la misma sociedad y delegación autorizadas para el recurso. RBAC agrupa permisos en roles configurables por sociedad. El estado comercial y el alcance del recurso restringen cada acción. Denegar por defecto. No combinar privilegios de ámbitos distintos. Según la [autorización contextual](../openspec/specs/contextual-authorization/spec.md), los roles se asignan por membresía con delegación opcional.
 
 Comprobar el contexto en cada solicitud y revalidarlo al escribir. Prohibir autoescalada de privilegios. Editar el perfil no habilita compartirlo, modificar identidad fiscal ni ver proveedores. La delegación principal no da acceso global. Evitar que una petición antigua repueble la cartera tras cambiar de sociedad.
 
@@ -12,7 +12,7 @@ En PostgreSQL aplicar RLS a tablas de negocio, relaciones y eventos expuestos. R
 
 ### Contexto en PostgreSQL
 
-Las políticas de las tablas de pertenencia leen el usuario de `request.jwt.claims` y la sociedad activa del ajuste de transacción `app.company_id`, y exigen una membresía activa en ella. Sin contexto válido no devuelven filas. El servidor debe conectarse con un rol sin `BYPASSRLS` y fijar el contexto solo con ajustes locales a cada transacción. Ver los [requisitos del adaptador](../openspec/changes/add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor) y las [pruebas pgTAP](../supabase/tests/tenancy.test.sql).
+Las políticas de las tablas de pertenencia leen el usuario de `request.jwt.claims` y la sociedad activa del ajuste de transacción `app.company_id`, y exigen una membresía activa en ella. Sin contexto válido no devuelven filas. El servidor debe conectarse con un rol sin `BYPASSRLS` y fijar el contexto solo con ajustes locales a cada transacción. Ver los [requisitos del adaptador](../openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor) y las [pruebas pgTAP](../supabase/tests/tenancy.test.sql).
 
 Los permisos se evalúan con `private.has_permission`, que toma usuario y sociedad del mismo contexto, exige la delegación autorizada y una asignación vigente de un rol activo, y devuelve `false` ante cualquier duda. Los módulos deben usarla en la RLS de cada sentencia, con `WITH CHECK` en las escrituras. El adaptador debe usar transacciones cortas en `READ COMMITTED` para que una revocación se aplique en la siguiente sentencia. Ver las [pruebas de autorización](../supabase/tests/authorization.test.sql).
 

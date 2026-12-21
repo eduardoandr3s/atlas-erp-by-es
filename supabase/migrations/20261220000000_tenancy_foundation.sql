@@ -1,5 +1,5 @@
 -- Sociedades, delegaciones, membresías y delegaciones autorizadas con lectura aislada por RLS.
--- Ver openspec/changes/add-tenancy-foundation/design.md.
+-- Ver openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md.
 
 create table public.companies (
   id uuid primary key default gen_random_uuid(),

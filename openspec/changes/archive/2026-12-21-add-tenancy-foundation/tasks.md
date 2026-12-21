@@ -3,7 +3,7 @@
 ## 1. Diseño y aprobación
 
 - [x] 1.1 Revisión de diseño de security_reviewer (base de datos y RLS). Registrar hallazgos y resolución en design.md.
-- [ ] 1.2 Aprobación del propietario de las decisiones señaladas en la propuesta.
+- [x] 1.2 Aprobación del propietario de las decisiones señaladas en la propuesta.
 
 ## 2. Base de datos local
 
@@ -27,8 +27,8 @@
 - [x] 5.1 Actualizar README, DATABASE, SECURITY, ARCHITECTURE y la hoja de ruta. Verificar enlaces.
 - [x] 5.2 Ejecutar la secuencia completa de controles y registrar resultados por escenario.
 - [x] 5.3 Solicitar en paralelo revisión de qa_engineer y security_reviewer, consolidar, corregir, añadir regresiones y solicitar nueva revisión.
-- [ ] 5.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
-- [ ] 5.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
+- [x] 5.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
+- [x] 5.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
 
 ## Nota sobre el orden
 
@@ -51,4 +51,14 @@ Docker 29.10.1, Compose 5.8.1, Node 24.22.1, npm 11.19.1, PostgreSQL 17.12 de `s
 | Regresiones de la verificación | En copias: archivos con `no_plan()`, con `skip()` y sin `finish(true)` con una línea `ok` impresa por una consulta hacen fallar `test:db` con salida 1 y sin restos. |
 | Secuencia completa | Repetida tras cada corrección. Comprobación de origen, regla del manifiesto, auditoría (0 vulnerabilidades), `npm ci`, `npm ls --all`, OpenSpec estricto, lint, typecheck, build, `npm test`, `npm run test:db` y bloqueo intacto: todos con salida 0. |
 
-La ejecución remota queda pendiente de autorización para publicar la rama (5.4).
+## Evidencia remota, integración y archivo · 21 de diciembre de 2026
+
+El propietario autorizó publicar la rama, abrir la PR, actualizarla con `main` e integrarla, y el 21 de diciembre de 2026 aprobó el archivo del cambio, con lo que quedan aprobadas las decisiones de la propuesta (1.2).
+
+| Escenario | Ejecución y resultado |
+|---|---|
+| PR abierta | [PR #5](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/5), run [50750642639](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50750642639) sobre la cabecera `9b2ec93`, aún sin el cambio del contenedor. Los 22 pasos (18 del flujo y 4 del sistema) terminaron con éxito en 1 min 15 s, incluido «Verificar la base de datos». |
+| PR actualizada | Tras integrar la PR #4 se fusionó `main` en la rama (`93c1afe`) resolviendo conflictos documentales, del manifiesto y del flujo. La secuencia local completa, con `test:container` y `test:db`, terminó con 0. La run [50754767288](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50754767288) superó los 23 pasos (19 del flujo y 4 del sistema) en 1 min 36 s. |
+| Push a main | Tras integrar por squash, la run [50755053218](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50755053218) probó `fd0af0d`. Los 23 pasos terminaron con éxito en 1 min 39 s. |
+
+El aislamiento entre sociedades se verificó con las pruebas pgTAP en local y en cada ejecución remota.

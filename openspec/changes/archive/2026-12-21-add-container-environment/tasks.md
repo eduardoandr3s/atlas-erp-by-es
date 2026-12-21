@@ -3,7 +3,7 @@
 ## 1. Diseño y aprobación
 
 - [x] 1.1 Revisión de diseño de security_reviewer. Registrar hallazgos y resolución en design.md.
-- [ ] 1.2 Aprobación del propietario del alcance y de las decisiones señaladas en la propuesta.
+- [x] 1.2 Aprobación del propietario del alcance y de las decisiones señaladas en la propuesta.
 
 ## 2. Imagen y arranque
 
@@ -23,8 +23,8 @@
 - [x] 4.1 Actualizar README (arranque con Docker, revisión manual de SR-04 y secuencia local), guía de arquitectura y hoja de ruta. Verificar enlaces.
 - [x] 4.2 Ejecutar validación estricta de OpenSpec, comprobación de origen, auditoría, lint, typecheck, build, `npm test` y `npm run test:container`. Registrar resultados por escenario.
 - [x] 4.3 Solicitar en paralelo revisión de qa_engineer y security_reviewer. Consolidar, corregir hallazgos confirmados, añadir regresiones y solicitar nueva revisión.
-- [ ] 4.4 Con autorización, publicar la rama y abrir la PR. Registrar la ejecución remota del flujo con el paso del contenedor.
-- [ ] 4.5 Con autorización, integrar en main, verificar la ejecución por push y solicitar aprobación para archivar. Al archivar, actualizar los enlaces a este cambio en README, docs/ARCHITECTURE.md y docs/ROADMAP.md.
+- [x] 4.4 Con autorización, publicar la rama y abrir la PR. Registrar la ejecución remota del flujo con el paso del contenedor.
+- [x] 4.5 Con autorización, integrar en main, verificar la ejecución por push y solicitar aprobación para archivar. Al archivar, actualizar los enlaces a este cambio en README, docs/ARCHITECTURE.md y docs/ROADMAP.md.
 
 ## Nota sobre el orden
 
@@ -46,4 +46,12 @@ Docker 29.10.1, Compose 5.8.1, Node 24.22.1 y npm 11.19.1 en Linux x86-64.
 | Regresiones de la verificación | En copias: `FROM` sangrado con otra base, `# syntax=` sangrada, `ADD` de URL, `VOLUME`, `label:disable`, `tmpfs` con `exec`, `sysctls`, `ADD` y `FROM` con barra de continuación y `# escape=` hacen fallar la prueba con salida 1, sin restos. |
 | Secuencia completa | Repetida tras cada corrección. Comprobación de origen, regla del manifiesto, auditoría (0 vulnerabilidades), `npm ci`, `npm ls --all`, OpenSpec estricto, lint, typecheck, build, `npm test`, `npm run test:container` y bloqueo intacto: todos con salida 0. |
 
-La ejecución remota del paso del contenedor queda pendiente de autorización para publicar la rama (4.4).
+## Evidencia remota, integración y archivo · 21 de diciembre de 2026
+
+El propietario autorizó publicar la rama, abrir la PR e integrarla, y el 21 de diciembre de 2026 aprobó el archivo del cambio, con lo que quedan aprobados el alcance y las decisiones de la propuesta (1.2).
+
+| Escenario | Ejecución y resultado |
+|---|---|
+| PR abierta | [PR #4](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/4), run [50750639687](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50750639687) sobre la cabecera `025a37b`. Los 22 pasos (18 del flujo y 4 del sistema) terminaron con éxito en 57 s, incluido «Verificar el contenedor». |
+| Push a main | Tras integrar por squash, la run [50754460974](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50754460974) probó `dba06e1`. Los 22 pasos terminaron con éxito en 57 s. |
+| Integraciones posteriores | Las runs [50755053218](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50755053218) (`fd0af0d`) y [50762935738](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50762935738) (`2c9d63d`) volvieron a superar «Verificar el contenedor». |

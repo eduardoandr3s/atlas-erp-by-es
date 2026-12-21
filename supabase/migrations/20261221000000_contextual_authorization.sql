@@ -1,5 +1,5 @@
 -- Roles configurables por sociedad, asignación por membresía con delegación opcional y evaluación de permisos.
--- Ver openspec/changes/add-contextual-authorization/design.md.
+-- Ver openspec/changes/archive/2026-12-21-add-contextual-authorization/design.md.
 
 -- Catálogo global definido por las migraciones. Las sociedades no crean permisos.
 create table public.permissions (

@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos local](#base-de-datos-local) con sociedades, delegaciones y membresías aisladas por RLS, sin conexión con la aplicación todavía. La autenticación y los módulos empresariales siguen pendientes. Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
+**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos local](#base-de-datos-local) con sociedades, delegaciones, membresías y roles por delegación aislados por RLS, sin conexión con la aplicación todavía. La administración de accesos, la autenticación y los módulos empresariales siguen pendientes. Ver también la [plataforma multiempresa](openspec/specs/tenancy-foundation/spec.md), la [autorización contextual](openspec/specs/contextual-authorization/spec.md) y el [contenedor](openspec/specs/container-environment/spec.md). Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
 
 ## Arranque desde una copia limpia
 
@@ -40,7 +40,7 @@ Abre <http://127.0.0.1:3100>. Para usar otro puerto local, antepón `ATLAS_WEB_P
 - No crees `compose.override.yaml` ni un `.env` junto a `compose.yaml`. Compose los aplica automáticamente y pueden anular el endurecimiento o publicar el puerto en otras interfaces.
 - `npm run test:container` construye y arranca la imagen con una etiqueta propia en un puerto libre e ignora esos archivos. Comprueba la respuesta, las versiones, el usuario, el solo lectura, las capacidades, los montajes, los espacios de nombres compartidos, la interfaz publicada y que el `Dockerfile` solo use la base fijada por digest. Al terminar retira su contenedor, su red y su imagen y conserva `atlas-erp-web:local`. Si se interrumpe a la fuerza, retira los restos con `docker compose -p <proyecto> down --rmi all`, donde el proyecto empieza por `atlas-erp-test-` y aparece en `docker compose ls --all`. Si se interrumpió antes de crear el contenedor, el proyecto no aparece: lista las imágenes con `docker image ls 'atlas-erp-web:atlas-erp-test-*'` y retíralas con `docker image rm`.
 
-Las decisiones y sus límites están en el [diseño del cambio](openspec/changes/add-container-environment/design.md).
+Las decisiones y sus límites están en el [diseño del cambio](openspec/changes/archive/2026-12-21-add-container-environment/design.md).
 
 ## Base de datos local
 
@@ -54,7 +54,7 @@ npm run db:stop    # detiene la base y conserva el volumen
 
 `db:reset` borra los datos anteriores. La base escucha solo en `127.0.0.1:54322` (cambia el puerto con `ATLAS_DB_PORT`). Conéctate con el usuario `postgres` y la contraseña de desarrollo `atlas-local-only`, que no es un secreto y no debe reutilizarse fuera del equipo. Ese usuario omite RLS: para comprobar el aislamiento usa las pruebas, que cambian al rol `authenticated`. La semilla contiene Atlas ES y Atlas CL con sus delegaciones y un rol de administración en cada una, sin usuarios.
 
-Si una migración falla, `db:reset` termina con error y deja la base sin semilla: corrígela y repítelo. Los scripts ignoran a propósito un `compose.override.yaml` o un `.env` en `supabase/`. Si una ejecución se interrumpe, retira sus restos con `docker compose -p <proyecto> down --volumes`, donde el proyecto empieza por `atlas-erp-db-test-` y aparece en `docker compose ls --all`. El modelo, el contexto de sesión y sus límites están en el [diseño del cambio](openspec/changes/add-tenancy-foundation/design.md).
+Si una migración falla, `db:reset` termina con error y deja la base sin semilla: corrígela y repítelo. Los scripts ignoran a propósito un `compose.override.yaml` o un `.env` en `supabase/`. Si una ejecución se interrumpe, retira sus restos con `docker compose -p <proyecto> down --volumes`, donde el proyecto empieza por `atlas-erp-db-test-` y aparece en `docker compose ls --all`. El modelo, el contexto de sesión y sus límites están en el [diseño del cambio](openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md).
 
 Si npm ci detecta discrepancias, revisa el manifiesto y el bloqueo juntos. No omitas los controles de dependencias. Consulta [versiones y limitaciones](docs/ARCHITECTURE.md#primer-arranque-local).
 

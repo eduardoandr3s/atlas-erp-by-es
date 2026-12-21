@@ -2,7 +2,7 @@
 
 ## Context
 
-La [base multiempresa](../../../supabase/migrations/20261220000000_tenancy_foundation.sql) fija en cada transacción el usuario (`request.jwt.claims`) y la sociedad activa (`app.company_id`), y resuelve la membresía activa con `private.active_membership_id()`. Las delegaciones autorizadas están en `membership_branches`. Falta expresar qué acciones permite cada membresía. El [ADR 0004](../../../docs/adr/0004-authorization-model.md) exige evaluar juntos rol, acción, membresía, sociedad, delegación y estado, y la [guía de seguridad](../../../docs/SECURITY.md#fronteras-de-confianza) pide roles configurables por sociedad, denegar por defecto y no combinar privilegios de ámbitos distintos.
+La [base multiempresa](../../../../supabase/migrations/20261220000000_tenancy_foundation.sql) fija en cada transacción el usuario (`request.jwt.claims`) y la sociedad activa (`app.company_id`), y resuelve la membresía activa con `private.active_membership_id()`. Las delegaciones autorizadas están en `membership_branches`. Falta expresar qué acciones permite cada membresía. El [ADR 0004](../../../../docs/adr/0004-authorization-model.md) exige evaluar juntos rol, acción, membresía, sociedad, delegación y estado, y la [guía de seguridad](../../../../docs/SECURITY.md#fronteras-de-confianza) pide roles configurables por sociedad, denegar por defecto y no combinar privilegios de ámbitos distintos.
 
 ## Goals / Non-Goals
 
@@ -95,11 +95,11 @@ La función solo protege si cada módulo la usa en la RLS de la propia sentencia
 - Las escrituras nuevas en delegaciones inactivas se rechazan explícitamente en cada módulo.
 - Una comprobación previa en el servidor no sustituye a la RLS de la sentencia que escribe.
 
-[DATABASE.md](../../../docs/DATABASE.md#roles-y-permisos) incluye el patrón de referencia. La regresión de movimiento entre delegaciones corresponde al hito 3.
+[DATABASE.md](../../../../docs/DATABASE.md#roles-y-permisos) incluye el patrón de referencia. La regresión de movimiento entre delegaciones corresponde al hito 3.
 
 ### Requisitos adicionales para el adaptador del servidor (SR-D-08)
 
-Además de los del [cambio anterior](../add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor): transacciones cortas en `READ COMMITTED`, de modo que una revocación se aplique en la siguiente sentencia. Una transacción `REPEATABLE READ` o una decisión tomada antes de escribir conservarían el permiso anterior.
+Además de los del [cambio anterior](../2026-12-21-add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor): transacciones cortas en `READ COMMITTED`, de modo que una revocación se aplique en la siguiente sentencia. Una transacción `REPEATABLE READ` o una decisión tomada antes de escribir conservarían el permiso anterior.
 
 ### Semilla
 

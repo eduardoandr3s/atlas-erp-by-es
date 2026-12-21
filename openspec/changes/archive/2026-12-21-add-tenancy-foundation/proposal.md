@@ -2,7 +2,7 @@
 
 ## Why
 
-El [hito 2](../../../docs/ROADMAP.md) exige que un administrador conceda acceso limitado a una sociedad y a sus delegaciones. Antes de construir sesiones, roles o pantallas, la base de datos debe poder expresar quién pertenece a qué sociedad y qué delegaciones puede ver, y negarlo todo lo demás con RLS ([D03](../../../docs/adr/0003-multi-company-architecture.md), [D04](../../../docs/adr/0005-row-level-security.md)). Este cambio es el primer incremento del hito: un modelo mínimo verificable con dos sociedades ficticias, sin interfaz.
+El [hito 2](../../../../docs/ROADMAP.md) exige que un administrador conceda acceso limitado a una sociedad y a sus delegaciones. Antes de construir sesiones, roles o pantallas, la base de datos debe poder expresar quién pertenece a qué sociedad y qué delegaciones puede ver, y negarlo todo lo demás con RLS ([D03](../../../../docs/adr/0003-multi-company-architecture.md), [D04](../../../../docs/adr/0005-row-level-security.md)). Este cambio es el primer incremento del hito: un modelo mínimo verificable con dos sociedades ficticias, sin interfaz.
 
 ## What Changes
 
@@ -28,7 +28,7 @@ Nuevos `supabase/compose.yaml`, `supabase/migrations/`, `supabase/seed.sql`, `su
 
 Requiere Docker con Compose y acceso a `public.ecr.aws`. Sin servicios de Supabase Auth, API ni Studio: las pruebas simulan la sesión con las mismas variables que usa Supabase (`request.jwt.claims` y el rol `authenticated`).
 
-**Exclusiones.** Roles y permisos configurables (D11), cuya granularidad sigue abierta en el [ADR 0004](../../../docs/adr/0004-authorization-model.md). Altas, cambios y revocaciones desde la aplicación, auditoría (D12), Supabase Auth real, sesión en Next.js, selector de sociedad e interfaz. Clientes y demás módulos.
+**Exclusiones.** Roles y permisos configurables (D11), cuya granularidad sigue abierta en el [ADR 0004](../../../../docs/adr/0004-authorization-model.md). Altas, cambios y revocaciones desde la aplicación, auditoría (D12), Supabase Auth real, sesión en Next.js, selector de sociedad e interfaz. Clientes y demás módulos.
 
 **Decisiones que requieren aprobación del propietario.**
 
