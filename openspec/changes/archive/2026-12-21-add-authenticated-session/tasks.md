@@ -37,8 +37,8 @@
 - [x] 6.1 Actualizar README (usuarios ficticios y arranque), ARCHITECTURE, DATABASE, SECURITY, ADR afectados y la hoja de ruta, incluidas las condiciones previas al despliegue y la ventana tras la caducidad de la sesión. Verificar enlaces.
 - [x] 6.2 Ejecutar la secuencia completa de controles y registrar resultados por escenario.
 - [x] 6.3 Solicitar en paralelo revisión de qa_engineer y security_reviewer, consolidar, corregir, añadir regresiones y solicitar nueva revisión.
-- [ ] 6.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
-- [ ] 6.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
+- [x] 6.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
+- [x] 6.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
 
 ## Evidencia local · 21 de diciembre de 2026
 
@@ -96,4 +96,13 @@ Cuatro mutantes de la primera tanda se descartaron y se repitieron bien escritos
 - uno colgaba la prueba, que ahora tiene un tiempo máximo.
 
 El único superviviente es equivalente: quitar el borrado explícito de las cookies `sb-` al cerrar la sesión. `signOut({ scope: "local" })` de `auth-js` 2.120.0 ya borra la sesión local antes de llamar a Auth, también con Auth caído. El borrado explícito se mantiene como defensa por si la biblioteca cambia.
+
+## Evidencia remota, integración y archivo · 21 de diciembre de 2026
+
+El propietario autorizó el commit, la publicación de la rama y la PR, y después la integración y el archivo del cambio.
+
+| Escenario | Ejecución y resultado |
+|---|---|
+| PR abierta | [PR #8](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/8), run [50901093267](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50901093267) sobre `b625ae4`. Los 25 pasos (21 del flujo y 4 del sistema) terminaron con éxito en 5 min 19 s, incluidos «Pruebas unitarias» y «Verificar la sesión». |
+| Push a main | Tras integrar por squash, la run [50902224911](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/50902224911) probó `9bd6e25`. Los 25 pasos terminaron con éxito en 5 min 8 s. |
 

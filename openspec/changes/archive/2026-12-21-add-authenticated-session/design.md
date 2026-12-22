@@ -2,13 +2,13 @@
 
 ## Context
 
-Las políticas de [pertenencia](../../../supabase/migrations/20261220000000_tenancy_foundation.sql) y de [autorización](../../../supabase/migrations/20261221000000_contextual_authorization.sql) leen el usuario de `request.jwt.claims` y la sociedad activa de `app.company_id`. Las pruebas pgTAP fijan esos valores a mano. El diseño de la base dejó escritos los [requisitos del adaptador](../archive/2026-12-21-add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor):
+Las políticas de [pertenencia](../../../../supabase/migrations/20261220000000_tenancy_foundation.sql) y de [autorización](../../../../supabase/migrations/20261221000000_contextual_authorization.sql) leen el usuario de `request.jwt.claims` y la sociedad activa de `app.company_id`. Las pruebas pgTAP fijan esos valores a mano. El diseño de la base dejó escritos los [requisitos del adaptador](../2026-12-21-add-tenancy-foundation/design.md#requisitos-para-el-adaptador-del-servidor):
 
 - un rol de conexión `NOINHERIT` sin `BYPASSRLS`;
 - los tres ajustes fijados en cada transacción con `set_config(..., true)`;
 - ningún SQL dinámico expuesto.
 
-La [guía de seguridad](../../../docs/SECURITY.md#fronteras-de-confianza) establece que el navegador propone un contexto y el servidor lo resuelve desde una sesión válida.
+La [guía de seguridad](../../../../docs/SECURITY.md#fronteras-de-confianza) establece que el navegador propone un contexto y el servidor lo resuelve desde una sesión válida.
 
 La base local usa un Compose propio porque el CLI de Supabase publica los puertos en todas las interfaces. No hay servicio de autenticación, PostgREST ni pasarela.
 

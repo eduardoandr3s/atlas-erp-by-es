@@ -1,5 +1,5 @@
 -- Rol de conexión del servidor y sociedades propias del usuario de la sesión.
--- Ver openspec/changes/add-authenticated-session/design.md.
+-- Ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md.
 
 -- El servidor se conecta como atlas_app y en cada transacción cambia a authenticated con SET LOCAL ROLE.
 -- Sin ese cambio no tiene privilegios: un contexto olvidado falla cerrado. La contraseña la fija db:reset

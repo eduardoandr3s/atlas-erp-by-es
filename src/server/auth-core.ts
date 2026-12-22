@@ -1,5 +1,5 @@
 // Cliente de Auth y validación de la sesión, sin dependencias de Next.js para poder probarlos con node:test.
-// Ver openspec/changes/add-authenticated-session/design.md, «Validación de la identidad».
+// Ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md, «Validación de la identidad».
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 import type { AppConfig } from "./config-rules.ts";

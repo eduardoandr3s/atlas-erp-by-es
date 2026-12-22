@@ -65,7 +65,7 @@ El [`Dockerfile`](../Dockerfile) y [`compose.yaml`](../compose.yaml) reproducen 
 
 ## Sesión en Next.js
 
-Ver el [diseño](../openspec/changes/add-authenticated-session/design.md) del cambio `add-authenticated-session`. Las decisiones y sus alternativas están allí; aquí, su reparto en el código:
+Ver el [diseño](../openspec/changes/archive/2026-12-21-add-authenticated-session/design.md) del cambio `add-authenticated-session`. Las decisiones y sus alternativas están allí; aquí, su reparto en el código:
 
 - `src/server/` contiene el código de solo servidor: configuración (`config-rules.ts`), cliente de Auth y validación de la sesión (`auth.ts`), adaptador transaccional (`transaction.ts` y `database.ts` sobre `pg`), límite de intentos (`login-limiter.ts`) y registro de eventos de seguridad (`security-log.ts`). Los módulos sin dependencias de Next.js se prueban con `node:test` (`npm run test:unit`).
 - `src/proxy.ts` solo renueva la sesión. Los manejadores `POST /auth/login`, `POST /auth/logout` y `POST /company/select`, comprueban el origen y, salvo el inicio de sesión, la sesión. Las páginas `/company` y `/workspace` validan la sesión; `/login` es pública.

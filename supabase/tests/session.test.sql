@@ -1,5 +1,5 @@
 -- Rol de conexión del servidor (atlas_app) y sociedades propias (private.list_own_companies).
--- Ver openspec/changes/add-authenticated-session/design.md, «Adaptador transaccional» y «Sociedad activa».
+-- Ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md, «Adaptador transaccional» y «Sociedad activa».
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;

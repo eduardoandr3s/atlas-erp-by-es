@@ -1,5 +1,5 @@
 // Núcleo del adaptador transaccional, independiente de pg para poder probarlo con un cliente simulado.
-// Ver openspec/changes/add-authenticated-session/design.md, «Adaptador transaccional».
+// Ver openspec/changes/archive/2026-12-21-add-authenticated-session/design.md, «Adaptador transaccional».
 import { assertAllowedStatement } from "./sql-guard.ts";
 
 export type SqlResult = { rows: Record<string, unknown>[] };
