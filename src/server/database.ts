@@ -44,6 +44,7 @@ export async function withContext<T>(
   session: ValidatedSession,
   companyId: string | null,
   work: (db: Queryable) => Promise<T>,
+  correlationId?: string,
 ): Promise<T> {
   const config = getConfig();
   if (!config) throw new DatabaseUnavailableError();
@@ -52,7 +53,7 @@ export async function withContext<T>(
     // queryMode existe en pg 8.23 aunque @types/pg no lo declare.
     query: (query, params) => (typeof query === "string" ? client.query(query, params) : client.query(query as QueryConfig)),
   };
-  const outcome = await runInContext(sqlClient, { userId: session.userId, companyId }, work);
+  const outcome = await runInContext(sqlClient, { userId: session.userId, companyId, correlationId }, work);
   // Una conexión que no pudo revertirse o restablecerse se destruye en lugar de volver al pool.
   client.release(outcome.healthy ? undefined : true);
   if ("error" in outcome) throw outcome.error;

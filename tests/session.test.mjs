@@ -15,6 +15,7 @@ import pg from "pg";
 
 import { composeArgs, docker, psql, reset, root } from "../scripts/local-database.mjs";
 import { fictitiousPassword } from "../scripts/local-secrets.mjs";
+import { accessScenarios } from "./access-scenarios.mjs";
 
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const project = `atlas-erp-session-test-${process.pid}-${Date.now()}`;
@@ -253,7 +254,7 @@ test("sesión autenticada de extremo a extremo", { timeout: 900000 }, async (t) 
     });
 
     await t.test("sin sesión no hay datos", async () => {
-      for (const path of ["/workspace", "/company"]) {
+      for (const path of ["/workspace", "/company", "/access"]) {
         const response = await call(path);
         assert.ok([303, 307].includes(response.status), path);
         assert.match(location(response), /\/login$/);
@@ -278,7 +279,7 @@ test("sesión autenticada de extremo a extremo", { timeout: 900000 }, async (t) 
     await t.test("rechaza POST sin origen o de otro origen sin efectos", async () => {
       for (const headers of [{}, { origin: "http://127.0.0.1:1" }, { origin: "https://evil.example" }]) {
         const withOrigin = "origin" in headers;
-        for (const path of ["/auth/login", "/auth/logout", "/company/select"]) {
+        for (const path of ["/auth/login", "/auth/logout", "/company/select", "/access/actions"]) {
           const response = await call(path, {
             method: "POST",
             form: { email: "ana@atlas.test", password, company_id: ids["ATLAS-ES"] },
@@ -482,6 +483,23 @@ test("sesión autenticada de extremo a extremo", { timeout: 900000 }, async (t) 
         assert.deepEqual(branchCodes(brunoView.html), ["SCL"]);
       }
     });
+
+    await t.test("administración de accesos", (t) =>
+      accessScenarios(t, {
+        call,
+        login,
+        choose,
+        workspace,
+        sql,
+        ids,
+        origin,
+        databaseUrl: appEnv.ATLAS_DATABASE_URL,
+        assertEvent,
+        securityEvents,
+        location,
+        databaseLogs: () => docker([...composeArgs(project), "logs", "--no-color", "db"]),
+      }),
+    );
 
     await t.test("una sesión manipulada o de otro firmante no autentica", async () => {
       const [name] = ana.sessionNames();
@@ -798,7 +816,7 @@ test("sin origen configurado todo POST responde 403", { timeout: 120000 }, async
   const handle = await startApp({}, port);
   try {
     await handle.ready;
-    for (const path of ["/auth/login", "/auth/logout", "/company/select"]) {
+    for (const path of ["/auth/login", "/auth/logout", "/company/select", "/access/actions"]) {
       const response = await fetch(`http://127.0.0.1:${port}${path}`, {
         method: "POST",
         headers: { origin: `http://127.0.0.1:${port}` },
@@ -808,7 +826,7 @@ test("sin origen configurado todo POST responde 403", { timeout: 120000 }, async
     }
     const home = await fetch(`http://127.0.0.1:${port}/`);
     assert.equal(home.status, 200);
-    for (const path of ["/workspace", "/company"]) {
+    for (const path of ["/workspace", "/company", "/access"]) {
       const response = await fetch(`http://127.0.0.1:${port}${path}`, { redirect: "manual" });
       assert.ok([303, 307].includes(response.status), path);
       assert.match(response.headers.get("location") ?? "", /\/login$/, path);

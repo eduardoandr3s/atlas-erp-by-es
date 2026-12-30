@@ -14,9 +14,12 @@ export type SecurityEvent =
   | "company.rejected"
   | "auth.error"
   | "session.refresh_rejected"
-  | "limiter.store_full";
+  | "limiter.store_full"
+  | "access.denied"
+  | "access.rejected"
+  | "access.error";
 
-// user y company son identificadores internos (UUID), no datos personales en claro.
+// user, company, target, role y branch son identificadores internos (UUID), no datos personales en claro.
 export type SecurityFields = {
   account?: string;
   user?: string;
@@ -24,6 +27,10 @@ export type SecurityFields = {
   result?: string;
   code?: string;
   reason?: string;
+  action?: string;
+  target?: string;
+  role?: string;
+  branch?: string;
   correlationId?: string;
 };
 
@@ -44,7 +51,19 @@ export function accountKey(email: string, hmacKey: string): string {
   return createHmac("sha256", hmacKey).update(normalizeEmail(email)).digest("base64url");
 }
 
-const allowedFields = ["account", "user", "company", "result", "code", "reason", "correlationId"] as const;
+const allowedFields = [
+  "account",
+  "user",
+  "company",
+  "result",
+  "code",
+  "reason",
+  "action",
+  "target",
+  "role",
+  "branch",
+  "correlationId",
+] as const;
 
 // Solo campos de la lista, recortados y sin saltos de línea.
 export function formatSecurityEvent(event: SecurityEvent, fields: SecurityFields, time = new Date()): string {
@@ -57,5 +76,8 @@ export function formatSecurityEvent(event: SecurityEvent, fields: SecurityFields
 }
 
 export function logSecurityEvent(event: SecurityEvent, fields: SecurityFields = {}, write: (line: string) => void = console.info): void {
-  write(formatSecurityEvent(event, fields));
+  // Un fallo al escribir el registro no debe cambiar la respuesta: una denegación sigue siendo una denegación.
+  try {
+    write(formatSecurityEvent(event, fields));
+  } catch {}
 }

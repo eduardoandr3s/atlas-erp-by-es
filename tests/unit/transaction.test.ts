@@ -40,16 +40,26 @@ test("fija rol y contexto locales al inicio y restablece la conexión al termina
       "reset role",
     ],
   );
-  assert.deepEqual(log[2].params, [JSON.stringify({ sub: ana, role: "authenticated" }), company]);
+  assert.deepEqual(log[2].params, [JSON.stringify({ sub: ana, role: "authenticated" }), company, ""]);
   assert.match(setContextSql, /'request\.jwt\.claims', \$1, true\)/);
   assert.match(setContextSql, /'request\.jwt\.claim\.sub', '', true\)/);
   assert.match(setContextSql, /'app\.company_id', \$2, true\)/);
+  assert.match(setContextSql, /'app\.correlation_id', \$3, true\)/);
 });
 
 test("sin sociedad fija app.company_id vacío", async () => {
   const { client, log } = fakeClient();
   await runInContext(client, { userId: ana, companyId: null }, async () => null);
   assert.deepEqual(log[2].params?.[1], "");
+});
+
+test("fija la correlación de la petición y descarta la que no es un UUID", async () => {
+  const correlationId = "00000000-0000-4000-8000-0000000000c1";
+  for (const [given, expected] of [[correlationId, correlationId], ["x', true) --", ""], [undefined, ""]] as const) {
+    const { client, log } = fakeClient();
+    await runInContext(client, { userId: ana, companyId: company, correlationId: given }, async () => null);
+    assert.equal(log[2].params?.[2], expected);
+  }
 });
 
 test("rechaza usuario o sociedad que no son UUID sin abrir transacción", async () => {

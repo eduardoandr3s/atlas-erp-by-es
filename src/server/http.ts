@@ -5,6 +5,8 @@ import { NextResponse } from "next/server";
 import type { AppConfig } from "./config-rules.ts";
 import { logSecurityEvent } from "./security-log.ts";
 
+export { parseUuid } from "./uuid.ts";
+
 export const companyCookie = "atlas_company";
 
 // CSRF: cada POST exige el origen configurado. Sin configuración, todo POST se rechaza (SR-D-08).
@@ -22,10 +24,4 @@ export function seeOther(config: AppConfig, path: `/${string}`): NextResponse {
 
 export function companyCookieOptions(config: AppConfig) {
   return { httpOnly: true, sameSite: "lax" as const, path: "/", secure: config.secureCookies };
-}
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function parseUuid(value: unknown): string | null {
-  return typeof value === "string" && uuidPattern.test(value) ? value.toLowerCase() : null;
 }

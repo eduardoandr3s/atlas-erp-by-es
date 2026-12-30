@@ -20,12 +20,14 @@ export interface Queryable {
 export type TransactionContext = {
   readonly userId: string;
   readonly companyId: string | null;
+  // Identificador que proxy.ts fija en la petición, para los eventos de auditoría. Sin él queda vacío.
+  readonly correlationId?: string;
 };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const setContextSql =
-  "select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', '', true), set_config('app.company_id', $2, true)";
+  "select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', '', true), set_config('app.company_id', $2, true), set_config('app.correlation_id', $3, true)";
 
 // Ejecuta work en una transacción con el contexto fijado. Devuelve si la conexión sigue sana para volver al
 // pool: una conexión que no pudo revertirse o restablecerse se destruye.
@@ -57,7 +59,11 @@ export async function runInContext<T>(
     await client.query("begin isolation level read committed");
     open = true;
     await client.query("set local role authenticated");
-    await client.query(setContextSql, [JSON.stringify({ sub: context.userId, role: "authenticated" }), context.companyId ?? ""]);
+    await client.query(setContextSql, [
+      JSON.stringify({ sub: context.userId, role: "authenticated" }),
+      context.companyId ?? "",
+      uuidPattern.test(context.correlationId ?? "") ? context.correlationId : "",
+    ]);
     const result = await work(db);
     closed = true;
     const { rows } = await client.query("select current_user::text as role", []);
