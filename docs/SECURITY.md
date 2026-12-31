@@ -33,7 +33,7 @@ Las escrituras pasan por funciones `SECURITY DEFINER` que toman actor y sociedad
 
 Toda función de `private` fija `search_path = pg_catalog, pg_temp`. Un `search_path` vacío no basta: PostgreSQL buscaría los tipos primero en `pg_temp`. Los roles de la aplicación tampoco pueden crear objetos temporales.
 
-Además, el manejador `POST /access/actions` rechaza sin efectos, con un aviso, un formulario abierto en otra sociedad. Compara la sociedad mostrada que envía el formulario (`expected_company_id`) con la activa, y ese dato solo sirve para rechazar. Evita errores de uso al cambiar de sociedad en otra pestaña. No sustituye a los permisos ni a la RLS, y las funciones de la base no hacen esta comprobación: cualquier manejador nuevo debe repetirla. Ver el [diseño](../openspec/changes/add-company-mismatch-guard/design.md).
+Además, el manejador `POST /access/actions` rechaza sin efectos, con un aviso, un formulario abierto en otra sociedad. Compara la sociedad mostrada que envía el formulario (`expected_company_id`) con la activa, y ese dato solo sirve para rechazar. Evita errores de uso al cambiar de sociedad en otra pestaña. No sustituye a los permisos ni a la RLS, y las funciones de la base no hacen esta comprobación: cualquier manejador nuevo debe repetirla. Ver el [diseño](../openspec/changes/archive/2026-12-31-add-company-mismatch-guard/design.md).
 
 Límites que hay que conocer:
 

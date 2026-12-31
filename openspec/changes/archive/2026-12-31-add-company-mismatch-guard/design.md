@@ -2,7 +2,7 @@
 
 ## Context
 
-`POST /access/actions` lee la sociedad activa de la cookie `atlas_company`, valida la membresía dentro de la transacción y llama a las funciones de administración. La pantalla `/access` se genera con la sociedad activa en ese momento, pero sus formularios no la recuerdan. Ver el [diseño anterior](../archive/2026-12-31-add-access-administration/design.md) y el [ADR 0004](../../../docs/adr/0004-authorization-model.md).
+`POST /access/actions` lee la sociedad activa de la cookie `atlas_company`, valida la membresía dentro de la transacción y llama a las funciones de administración. La pantalla `/access` se genera con la sociedad activa en ese momento, pero sus formularios no la recuerdan. Ver el [diseño anterior](../2026-12-31-add-access-administration/design.md) y el [ADR 0004](../../../../docs/adr/0004-authorization-model.md).
 
 ## Goals / Non-Goals
 
