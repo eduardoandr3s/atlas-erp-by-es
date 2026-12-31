@@ -34,8 +34,8 @@
 - [x] 5.1 Actualizar README (demostración con Bruno), ARCHITECTURE, DATABASE, SECURITY (administración y auditoría), ADR 0004 y 0011 y la hoja de ruta. Verificar enlaces.
 - [x] 5.2 Ejecutar la secuencia completa de controles (`validate:specs`, lint, typecheck, build, `test`, `test:unit`, `test:container`, `test:db`, `test:session`) y registrar los resultados por escenario.
 - [x] 5.3 Solicitar en paralelo la revisión de qa_engineer y security_reviewer, consolidar, corregir, añadir regresiones y solicitar una nueva revisión.
-- [ ] 5.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
-- [ ] 5.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
+- [x] 5.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
+- [x] 5.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
 
 ## Evidencias
 
@@ -56,3 +56,16 @@ Cambios de pruebas y de alcance menor durante la implementación:
 - `authorization.test.sql`: el administrador de Atlas CL ve ahora todos los roles de su sociedad, y vaciar `membership_roles` exige `cascade` porque los eventos la referencian.
 - `/workspace` filtra las delegaciones por la membresía propia. Sin ese filtro, la lectura administrativa mostraría como autorizadas todas las de la sociedad. La primera versión de su prueba no detectaba filas ajenas repetidas; una mutación lo reveló y ahora compara la lista exacta.
 - El 404 de `/access` sin permiso muestra la misma página que una ruta inexistente, pero su HTML inicial no es idéntico (comportamiento de `notFound()` en Next.js). El escenario «Acceso sin permiso» se precisó.
+
+## Evidencia remota, integración y archivo · 31 de diciembre de 2026
+
+El propietario autorizó relanzar las dos ejecuciones fallidas, integrar la PR y preparar este archivo.
+
+| Escenario | Ejecución y resultado |
+|---|---|
+| PR abierta, primer intento | [PR #10](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/10), run [52845875859](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52845875859) sobre `744eb11`. Falló en «Verificar la base de datos» al descargar las imágenes de Auth y de la pasarela: `toomanyrequests: Rate exceeded` de `public.ecr.aws`. «Verificar la sesión» no se ejecutó. |
+| PR abierta, segundo intento | La misma ejecución, relanzada sin cambios, terminó con éxito en 5 min 45 s: 45 pruebas unitarias, 3 de base de datos y 37 de sesión, sin fallos ni omisiones. |
+| Push a main, primer intento | Tras integrar por squash, la run [52956394816](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52956394816) probó `fc14ace`. Falló en el mismo paso al descargar PostgreSQL: `toomanyrequests: Data limit exceeded`. |
+| Push a main, segundo intento | La misma ejecución, relanzada sin cambios, terminó con éxito en 5 min 16 s, con los mismos recuentos y sin fallos ni omisiones. |
+
+Los dos fallos proceden del registro de imágenes, no del cambio. La mejora de las descargas se trata en el cambio `speed-up-quality-pipeline`. Queda por revisar el aspecto de `/access` en un navegador: las pruebas verifican su comportamiento.

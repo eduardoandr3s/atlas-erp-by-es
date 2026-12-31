@@ -1,6 +1,6 @@
 // Administración de accesos: validación de la entrada, llamada a las operaciones de la base y traducción de sus
 // rechazos. Sin dependencias de Next.js para poder probarlo con node:test. La autorización la aplica la base:
-// ver openspec/changes/add-access-administration/design.md.
+// ver openspec/changes/archive/2026-12-31-add-access-administration/design.md.
 import { normalizeEmail, type SecurityEvent } from "./security-log.ts";
 import type { Queryable } from "./transaction.ts";
 import { parseUuid } from "./uuid.ts";

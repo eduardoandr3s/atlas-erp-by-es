@@ -1,6 +1,6 @@
 // Escenarios de administración de accesos. Los invoca tests/session.test.mjs con la aplicación, Auth y la base ya
 // arrancadas, para no duplicar el arranque. Usan inicios de sesión propios y restauran los accesos de la semilla.
-// Ver openspec/changes/add-access-administration/design.md, «Pruebas».
+// Ver openspec/changes/archive/2026-12-31-add-access-administration/design.md, «Pruebas».
 import assert from "node:assert/strict";
 
 import pg from "pg";

@@ -16,7 +16,7 @@ Combinar contexto de aplicación y evento de negocio transaccional con registro 
 
 ## Consecuencias y riesgos
 
-Correlacionar eventos sin duplicarlos. Limitar acceso y campos para evitar una segunda cartera de datos personales. Probar fallos de auditoría y reintentos. Las denegaciones no se guardan en la base en esta fase, para no necesitar una segunda conexión fuera de la transacción revertida. Ver el [diseño](../../openspec/changes/add-access-administration/design.md#7-denegaciones-en-el-registro-de-seguridad-aprobada).
+Correlacionar eventos sin duplicarlos. Limitar acceso y campos para evitar una segunda cartera de datos personales. Probar fallos de auditoría y reintentos. Las denegaciones no se guardan en la base en esta fase, para no necesitar una segunda conexión fuera de la transacción revertida. Ver el [diseño](../../openspec/changes/archive/2026-12-31-add-access-administration/design.md#7-denegaciones-en-el-registro-de-seguridad-aprobada).
 
 ## Referencias
 

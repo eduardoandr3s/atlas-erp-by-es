@@ -26,7 +26,7 @@ La base SHALL ofrecer operaciones para dar de alta, revocar y reactivar membres�
 - **THEN** la base la rechaza o deniega el permiso
 
 ### Requirement: Alta, revocación y reactivación de membresías
-Un administrador SHALL poder dar de alta en la sociedad activa a un usuario existente en Auth identificándolo por su correo, sin crear usuarios, y SHALL poder revocar y reactivar membresías de la sociedad activa. Revocar SHALL aplicar la revocación duradera de [contextual-authorization](../../../../specs/contextual-authorization/spec.md), y reactivar SHALL NOT restaurar delegaciones retiradas ni asignaciones revocadas.
+Un administrador SHALL poder dar de alta en la sociedad activa a un usuario existente en Auth identificándolo por su correo, sin crear usuarios, y SHALL poder revocar y reactivar membresías de la sociedad activa. Revocar SHALL aplicar la revocación duradera de [contextual-authorization](../../../../../specs/contextual-authorization/spec.md), y reactivar SHALL NOT restaurar delegaciones retiradas ni asignaciones revocadas.
 
 #### Scenario: Alta de un usuario existente
 - **WHEN** Bruno da de alta a Diego en Atlas ES con su correo, escrito con mayúsculas o espacios alrededor
@@ -45,7 +45,7 @@ Un administrador SHALL poder dar de alta en la sociedad activa a un usuario exis
 - **THEN** tras la revocación Ana no accede a Atlas ES en su siguiente petición, y tras la reactivación conserva Madrid pero no recupera el rol
 
 ### Requirement: Delegaciones autorizadas y asignación de roles
-Un administrador SHALL poder autorizar a una membresía activa una delegación activa de la sociedad activa y SHALL poder asignar a una membresía activa un rol activo de la sociedad activa, para toda la sociedad o para una delegación autorizada. SHALL poder retirar cualquier delegación autorizada y revocar cualquier asignación vigente, aunque la membresía esté revocada o la delegación o el rol estén inactivos. Las operaciones SHALL respetar las reglas de integridad y revocación de [tenancy-foundation](../../../../specs/tenancy-foundation/spec.md) y [contextual-authorization](../../../../specs/contextual-authorization/spec.md).
+Un administrador SHALL poder autorizar a una membresía activa una delegación activa de la sociedad activa y SHALL poder asignar a una membresía activa un rol activo de la sociedad activa, para toda la sociedad o para una delegación autorizada. SHALL poder retirar cualquier delegación autorizada y revocar cualquier asignación vigente, aunque la membresía esté revocada o la delegación o el rol estén inactivos. Las operaciones SHALL respetar las reglas de integridad y revocación de [tenancy-foundation](../../../../../specs/tenancy-foundation/spec.md) y [contextual-authorization](../../../../../specs/contextual-authorization/spec.md).
 
 #### Scenario: Delegación y rol en Barcelona
 - **WHEN** Bruno autoriza Barcelona a Ana y le asigna en Barcelona un rol cuyos permisos tiene
