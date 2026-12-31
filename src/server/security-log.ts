@@ -20,10 +20,12 @@ export type SecurityEvent =
   | "access.error";
 
 // user, company, target, role y branch son identificadores internos (UUID), no datos personales en claro.
+// expected_company es la sociedad que declara el formulario: un valor del cliente, solo si es un UUID.
 export type SecurityFields = {
   account?: string;
   user?: string;
   company?: string;
+  expected_company?: string;
   result?: string;
   code?: string;
   reason?: string;
@@ -55,6 +57,7 @@ const allowedFields = [
   "account",
   "user",
   "company",
+  "expected_company",
   "result",
   "code",
   "reason",

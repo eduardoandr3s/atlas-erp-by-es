@@ -37,6 +37,16 @@ export type AccessCommand = { text: string; params: (string | null)[] };
 const maxEmailLength = 254;
 export const wholeCompanyScope = "company";
 
+// Sociedad que mostraba la pantalla al generar el formulario. Solo sirve para rechazarlo: nunca decide la sociedad ni
+// los permisos de la operación, que salen del contexto validado.
+export const expectedCompanyField = "expected_company_id";
+
+// Un valor ausente o mal formado cuenta como otra sociedad.
+export function checkExpectedCompany(form: URLSearchParams, company: string): { matches: boolean; expected?: string } {
+  const expected = parseUuid(form.get(expectedCompanyField));
+  return { matches: expected === company, expected: expected ?? undefined };
+}
+
 // Cada acción lee solo sus campos: cualquier otro, como la sociedad o el actor, se ignora.
 export function parseAccessForm(form: URLSearchParams | null): { command: AccessCommand | null; log: AccessLogFields } {
   const operation = form?.get("operation");

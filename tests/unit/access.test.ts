@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { accessActions, accessResultMessage, accessResults, describeAccessError, executeAccessCommand, parseAccessForm } from "../../src/server/access.ts";
+import { accessActions, accessResultMessage, accessResults, checkExpectedCompany, describeAccessError, executeAccessCommand, parseAccessForm } from "../../src/server/access.ts";
 import { readUrlEncodedForm } from "../../src/server/form-body.ts";
 import { formatSecurityEvent, logSecurityEvent } from "../../src/server/security-log.ts";
 import { assertAllowedStatement } from "../../src/server/sql-guard.ts";
@@ -32,6 +32,25 @@ test("cada acción usa solo sus campos y una sentencia parametrizada", () => {
     assert.ok(command.text.includes(`private.admin_${action}(`), action);
     assert.doesNotThrow(() => assertAllowedStatement(command.text));
     assert.deepEqual(JSON.parse(JSON.stringify(log)), { action, ...expected[action].log });
+  }
+});
+
+test("la sociedad mostrada solo coincide si es la activa", () => {
+  const other = "00000000-0000-4000-8000-0000000000ff";
+  const check = (query: string) => checkExpectedCompany(new URLSearchParams(query), membership);
+  assert.deepEqual(check(`expected_company_id=${membership}`), { matches: true, expected: membership });
+  assert.deepEqual(check(`expected_company_id=${membership.toUpperCase()}`), { matches: true, expected: membership });
+  assert.deepEqual(check(`expected_company_id=${other}`), { matches: false, expected: other });
+  // El campo de otro nombre no la sustituye, y un valor no válido no llega al registro.
+  for (const query of ["", `company_id=${membership}`, "expected_company_id=", "expected_company_id=ana@atlas.test", `expected_company_id=%20${membership}`, `expected_company_id=${membership}%0A`]) {
+    assert.deepEqual(check(query), { matches: false, expected: undefined }, query);
+  }
+});
+
+test("la sociedad mostrada no forma parte de la operación", () => {
+  for (const operation of accessActions) {
+    const fields = { ...all, operation };
+    assert.deepEqual(parse({ ...fields, expected_company_id: branch }), parse(fields), operation);
   }
 });
 
@@ -111,6 +130,19 @@ test("el registro admite la acción y sus identificadores, no el correo", () => 
   const { time, ...record } = JSON.parse(line);
   assert.ok(time);
   assert.deepEqual(record, { type: "security", event: "access.denied", action: "assign_role", target: membership, role, branch, reason: "self" });
+});
+
+test("el registro distingue la sociedad activa de la declarada", () => {
+  const line = formatSecurityEvent("access.denied", {
+    action: "add_membership",
+    reason: "company_mismatch",
+    company: membership,
+    expected_company: branch,
+    ...({ email: "ana@atlas.test" } as object),
+  });
+  const { time, ...record } = JSON.parse(line);
+  assert.ok(time);
+  assert.deepEqual(record, { type: "security", event: "access.denied", action: "add_membership", reason: "company_mismatch", company: membership, expected_company: branch });
 });
 
 test("un fallo del registro no se propaga a la respuesta", () => {
