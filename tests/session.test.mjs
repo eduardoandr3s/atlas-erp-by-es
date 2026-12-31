@@ -16,6 +16,7 @@ import pg from "pg";
 import { composeArgs, docker, psql, reset, root } from "../scripts/local-database.mjs";
 import { fictitiousPassword } from "../scripts/local-secrets.mjs";
 import { accessScenarios } from "./access-scenarios.mjs";
+import { navigationScenarios } from "./navigation-scenarios.mjs";
 
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const project = `atlas-erp-session-test-${process.pid}-${Date.now()}`;
@@ -484,6 +485,8 @@ test("sesión autenticada de extremo a extremo", { timeout: 900000 }, async (t) 
       }
     });
 
+    await t.test("navegación contextual", (t) => navigationScenarios(t, { call, login, choose, sql, ids, origin, location, assertEvent, securityEvents }));
+
     await t.test("administración de accesos", (t) =>
       accessScenarios(t, {
         call,
@@ -831,6 +834,7 @@ test("sin origen configurado todo POST responde 403", { timeout: 120000 }, async
       assert.ok([303, 307].includes(response.status), path);
       assert.match(response.headers.get("location") ?? "", /\/login$/, path);
     }
+    assert.match(await (await fetch(`http://127.0.0.1:${port}/login`)).text(), /El inicio de sesión no está disponible en este entorno\./);
   } finally {
     await stopApp(handle);
   }

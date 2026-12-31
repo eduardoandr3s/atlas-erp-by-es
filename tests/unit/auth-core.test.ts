@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { createServer, type Server } from "node:http";
 import test from "node:test";
 
-import { authTimeoutMs, sessionCookieOptions, validateSession } from "../../src/server/auth-core.ts";
+import { authTimeoutMs, sessionCookieOptions, validateIdentity, validateSession } from "../../src/server/auth-core.ts";
 import type { AppConfig } from "../../src/server/config-rules.ts";
 
 async function listen(handler: Parameters<typeof createServer>[1]): Promise<{ server: Server; url: string }> {
@@ -87,6 +87,22 @@ test("un usuario confirmado por Auth produce la sesión validada", async () => {
     assert.deepEqual(await validateSession(config(url), storeWithSession()), { userId: "00000000-0000-4000-8000-00000000000a" });
   } finally {
     server.close();
+  }
+});
+
+test("el correo acompaña a la sesión sin formar parte de ella", async () => {
+  const id = "00000000-0000-4000-8000-00000000000a";
+  for (const [email, expected] of [["ana@atlas.test", "ana@atlas.test"], ["", null], ["  ", null], [undefined, null]]) {
+    const { server, url } = await listen((_request, response) => {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ id, aud: "authenticated", role: "authenticated", email }));
+    });
+    try {
+      assert.deepEqual(await validateIdentity(config(url), storeWithSession()), { session: { userId: id }, email: expected });
+      assert.deepEqual(await validateSession(config(url), storeWithSession()), { userId: id });
+    } finally {
+      server.close();
+    }
   }
 });
 

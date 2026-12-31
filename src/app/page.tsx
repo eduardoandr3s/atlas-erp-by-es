@@ -24,6 +24,9 @@ export default function Home() {
           <p className="mt-6 max-w-sm text-lg leading-relaxed text-slate-600">
             Aplicación en desarrollo. Los módulos de gestión aún no están disponibles.
           </p>
+          <a href="/workspace" className="mt-8 inline-block rounded bg-slate-900 px-4 py-2 font-medium text-white">
+            Entrar
+          </a>
         </div>
         <div className="illustration" aria-hidden="true" />
       </section>

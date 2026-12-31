@@ -32,7 +32,7 @@ test("la raíz compilada presenta Atlas ERP en español", async () => {
     const html = await response.text();
     assert.match(html, /<html[^>]* lang="es"/);
     assert.match(html, /<title>Atlas ERP[^<]*<\/title>/);
-    assert.match(html, /<main\b[^>]*>[\s\S]*<h1\b[^>]*>Atlas ERP<\/h1>[\s\S]*Aplicación en desarrollo[\s\S]*<\/main>/);
+    assert.match(html, /<main\b[^>]*>[\s\S]*<h1\b[^>]*>Atlas ERP<\/h1>[\s\S]*Aplicación en desarrollo[\s\S]*<a href="\/workspace"[^>]*>Entrar<\/a>[\s\S]*<\/main>/);
   } finally {
     server.kill();
     await closed;

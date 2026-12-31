@@ -1,14 +1,9 @@
 import type { ReactNode } from "react";
 
-import { cookies, headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
-
-import { LogoutForm } from "@/app/logout-form";
+import { AppFrame } from "@/app/app-frame";
 import { accessResultMessage, expectedCompanyField, wholeCompanyScope, type AccessAction } from "@/server/access";
-import { requireSession } from "@/server/auth";
-import { withContext } from "@/server/database";
-import { companyCookie, parseUuid } from "@/server/http";
-import { correlationIdFor, logSecurityEvent } from "@/server/security-log";
+import { companyPage } from "@/server/company-page";
+import { screens } from "@/server/screens";
 
 // Sin título propio: quien no tiene permiso debe recibir lo mismo que ante una ruta inexistente.
 export const dynamic = "force-dynamic";
@@ -77,26 +72,14 @@ function ActionForm({
 }
 
 export default async function AccessPage({ searchParams }: { searchParams: Promise<{ result?: string | string[] }> }) {
-  const { session } = await requireSession();
-  const companyId = parseUuid((await cookies()).get(companyCookie)?.value);
-  if (!companyId) redirect("/company");
-  const correlationId = correlationIdFor({ headers: await headers() });
-
-  // Permiso y datos en la misma transacción. Las políticas RLS limitan cada consulta a la sociedad activa.
-  const access = await withContext(session, companyId, async (db) => {
-    const [actor] = await db.query<{ membership_id: string | null; allowed: boolean }>(
-      "select private.active_membership_id() as membership_id, private.has_permission('access.manage') as allowed",
-      [],
-    );
-    if (!actor?.membership_id) return "company" as const;
-    if (!actor.allowed) return "page" as const;
-    const [company] = await db.query<{ code: string; name: string }>("select code, name from public.companies", []);
+  // Las políticas RLS limitan cada consulta a la sociedad activa.
+  const { context, data, frame } = await companyPage(screens.access, async (db, { membershipId }) => {
     const members = await db.query<Member>(
       `select m.id, m.status = 'active' as active, e.email, m.id = $1 as is_self
        from public.memberships m
        left join private.list_member_emails() e on e.membership_id = m.id
        order by e.email, m.id`,
-      [actor.membership_id],
+      [membershipId],
     );
     const branches = await db.query<Branch>("select id, name, is_active from public.branches order by name", []);
     const roles = await db.query<Role>("select id, name, is_active from public.roles order by name", []);
@@ -110,19 +93,12 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
        from public.access_events order by occurred_at desc, id limit 50`,
       [],
     );
-    return { company, members, branches, roles, memberBranches, assignments, events };
+    return { members, branches, roles, memberBranches, assignments, events };
   });
 
-  if (access === "company") {
-    logSecurityEvent("company.rejected", { reason: "cookie", user: session.userId, company: companyId, correlationId });
-    redirect("/company/reset");
-  }
-  if (access === "page") {
-    logSecurityEvent("access.denied", { reason: "page", user: session.userId, company: companyId, correlationId });
-    notFound();
-  }
-
-  const { company, members, branches, roles, memberBranches, assignments, events } = access;
+  const { company } = context;
+  const companyId = company.id;
+  const { members, branches, roles, memberBranches, assignments, events } = data;
   const message = accessResultMessage((await searchParams).result);
   const branchName = (id: string) => {
     const branch = branches.find((candidate) => candidate.id === id);
@@ -135,13 +111,10 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
   const memberName = (id: string) => members.find((member) => member.id === id)?.email ?? "Cuenta sin correo";
 
   return (
-    <main className="mx-auto flex min-h-svh w-[86%] max-w-4xl flex-col gap-8 py-12">
-      <header className="flex items-center justify-between border-b border-slate-300 pb-4">
-        <h1 className="text-3xl font-bold tracking-tight" data-access-company={company.code}>
-          Accesos de {company.name}
-        </h1>
-        <LogoutForm />
-      </header>
+    <AppFrame {...frame}>
+      <h1 className="text-3xl font-bold tracking-tight wrap-anywhere" data-access-company={company.code}>
+        Accesos de {company.name}
+      </h1>
 
       {message ? (
         <p role={message.ok ? "status" : "alert"} data-result={message.ok ? "ok" : "rejected"} className={message.ok ? "text-teal-800" : "text-red-700"}>
@@ -180,7 +153,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
               className="flex flex-col gap-4 rounded border border-slate-300 p-4"
             >
               <header className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="font-semibold">
+                <h3 className="min-w-0 font-semibold wrap-anywhere">
                   {name}
                   {member.is_self ? " (tú)" : ""}
                   {member.active ? "" : " · Revocada"}
@@ -293,10 +266,6 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
           </ul>
         )}
       </section>
-
-      <a href="/workspace" className="text-sm underline">
-        Volver al área de trabajo
-      </a>
-    </main>
+    </AppFrame>
   );
 }

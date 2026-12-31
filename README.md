@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos y un Supabase Auth locales](#base-de-datos-y-auth-locales) con sociedades, delegaciones, membresías y roles por delegación aislados por RLS. Con ellos la aplicación permite iniciar sesión con usuarios ficticios, elegir sociedad, ver las delegaciones y permisos efectivos y [administrar los accesos](#administración-de-accesos) de la sociedad. La navegación completa y los módulos empresariales siguen pendientes. Ver también la [plataforma multiempresa](openspec/specs/tenancy-foundation/spec.md), la [autorización contextual](openspec/specs/contextual-authorization/spec.md), la [sesión autenticada](openspec/specs/authenticated-session/spec.md), la [administración de accesos](openspec/specs/access-administration/spec.md) y el [contenedor](openspec/specs/container-environment/spec.md). Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
+**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos y un Supabase Auth locales](#base-de-datos-y-auth-locales) con sociedades, delegaciones, membresías y roles por delegación aislados por RLS. Con ellos la aplicación permite iniciar sesión con usuarios ficticios, elegir sociedad, ver las delegaciones y permisos efectivos y [administrar los accesos](#administración-de-accesos) de la sociedad, con un menú que solo ofrece las pantallas permitidas. Los módulos empresariales siguen pendientes. Ver también la [plataforma multiempresa](openspec/specs/tenancy-foundation/spec.md), la [autorización contextual](openspec/specs/contextual-authorization/spec.md), la [sesión autenticada](openspec/specs/authenticated-session/spec.md), la [administración de accesos](openspec/specs/access-administration/spec.md) y el [contenedor](openspec/specs/container-environment/spec.md). Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
 
 ## Arranque desde una copia limpia
 
@@ -74,7 +74,7 @@ El inicio de sesión frena los fallos repetidos por cuenta (a partir del cuarto,
 
 ### Administración de accesos
 
-Para probarla, inicia sesión como `bruno@atlas.test`, elige Atlas ES y abre «Administrar accesos» (`/access`):
+Para probarla, inicia sesión como `bruno@atlas.test`, elige Atlas ES y abre «Accesos» en el menú (`/access`):
 
 1. Añade a `diego@atlas.test`, autorízale Madrid y asígnale el rol Consulta en Madrid.
 2. Inicia sesión como Diego en otro navegador: ve Atlas ES y Madrid.
@@ -82,7 +82,7 @@ Para probarla, inicia sesión como `bruno@atlas.test`, elige Atlas ES y abre «A
 4. «Cambios recientes» muestra un evento por cada cambio.
 5. Con `/access` abierto en Atlas ES, elige Atlas CL en otra pestaña y envía un formulario de la primera. No se aplica: la aplicación avisa de que estás en Atlas CL y te deja elegir sociedad.
 
-Nadie puede cambiar sus propios accesos, y solo se conceden permisos que ya se tienen en el mismo ámbito. Con Atlas CL activa, o como Ana, `/access` responde 404. El alta exige que la cuenta ya exista: la aplicación no crea usuarios ni envía correos. Los intentos rechazados aparecen en la salida de la aplicación como eventos `access.denied`, `access.rejected` o `access.error`. Ver la [guía de seguridad](docs/SECURITY.md#administración-de-accesos).
+Nadie puede cambiar sus propios accesos, y solo se conceden permisos que ya se tienen en el mismo ámbito. Con Atlas CL activa, o como Ana, el menú no ofrece «Accesos» y `/access` responde 404 con la misma página que una dirección inexistente. El alta exige que la cuenta ya exista: la aplicación no crea usuarios ni envía correos. Los intentos rechazados aparecen en la salida de la aplicación como eventos `access.denied`, `access.rejected` o `access.error`. Ver la [guía de seguridad](docs/SECURITY.md#administración-de-accesos).
 
 ### Problemas al recrear la base
 

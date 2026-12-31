@@ -45,8 +45,12 @@ export function createAuthClient(config: AppConfig, store: CookieStore) {
   });
 }
 
+// Sesión validada y correo de su titular, de la misma respuesta de Auth. El correo solo se muestra a su titular: no forma
+// parte de la sesión, para que no llegue a la base, a los registros ni a una decisión de autorización.
+export type ValidatedIdentity = { session: ValidatedSession; email: string | null };
+
 // Valida la sesión contra Auth (/user) y falla cerrado ante cualquier error (SR-D-11). Nunca confía en la sesión leída solo de la cookie.
-export async function validateSession(config: AppConfig, store: CookieStore, correlationId?: string): Promise<ValidatedSession | null> {
+export async function validateIdentity(config: AppConfig, store: CookieStore, correlationId?: string): Promise<ValidatedIdentity | null> {
   try {
     const { data, error } = await createAuthClient(config, store).auth.getUser();
     if (error || !data.user) {
@@ -55,10 +59,13 @@ export async function validateSession(config: AppConfig, store: CookieStore, cor
       }
       return null;
     }
-    return { userId: data.user.id } as ValidatedSession;
+    return { session: { userId: data.user.id } as ValidatedSession, email: data.user.email?.trim() || null };
   } catch {
     logSecurityEvent("auth.error", { code: "exception", correlationId });
     return null;
   }
 }
 
+export async function validateSession(config: AppConfig, store: CookieStore, correlationId?: string): Promise<ValidatedSession | null> {
+  return (await validateIdentity(config, store, correlationId))?.session ?? null;
+}
