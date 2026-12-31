@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
+import { composeImages, prepareImages } from "./local-images.mjs";
 import {
   anonKey,
   checkSecret,
@@ -74,6 +75,16 @@ export async function docker(args, { env = {}, timeout = 60000 } = {}) {
     return stdout.trim();
   } catch (error) {
     throw new Error(`docker ${args.join(" ")} falló.\n${error.stdout ?? ""}\n${error.stderr ?? ""}`);
+  }
+}
+
+// Como docker(), pero devuelve el fallo en lugar de lanzarlo y distingue el corte por tiempo.
+export async function tryDocker(args, { timeout }) {
+  try {
+    const { stdout } = await run("docker", args, { cwd: root, env: dockerEnv(), timeout, killSignal: "SIGKILL" });
+    return { ok: true, output: stdout, timedOut: false };
+  } catch (error) {
+    return { ok: false, output: error.stderr || error.message, timedOut: error.killed === true };
   }
 }
 
@@ -148,6 +159,12 @@ export async function reset(
     }
   }
 
+  // Antes de retirar nada: si una imagen no se puede descargar, la base anterior se conserva. Incluye todos los
+  // perfiles, también el del trabajo de usuarios. Después nada descarga: los arranques usan --pull never.
+  const compose = composeArgs(project);
+  const model = JSON.parse(await docker([...compose, "--profile", "*", "config", "--no-interpolate", "--format", "json"]));
+  await prepareImages(composeImages(model), { docker: tryDocker });
+
   const secrets = generateSecrets();
   for (const [name, value] of Object.entries(secrets)) checkSecret(name, value);
   // En GitHub Actions, enmascara los secretos efímeros por si alguna salida los reflejara.
@@ -160,23 +177,22 @@ export async function reset(
     ATLAS_AUTH_DB_PASSWORD: secrets.authDbPassword,
     ...authSettings,
   };
-  const compose = composeArgs(project);
 
   await docker([...compose, "down", "--volumes", "--remove-orphans", "--timeout", "10"], { env });
-  await docker([...compose, "up", "--detach", "--wait", "--wait-timeout", "180", "db"], { env, timeout: 420000 });
+  await docker([...compose, "up", "--pull", "never", "--detach", "--wait", "--wait-timeout", "180", "db"], { env, timeout: 420000 });
   // La imagen no da contraseña a supabase_auth_admin y solo supabase_admin puede fijarla (rol reservado).
   await psql(project, `alter role supabase_auth_admin with password '${scramVerifier(secrets.authDbPassword)}';`, {
     label: "Contraseña de Auth",
     user: "supabase_admin",
   });
-  await docker([...compose, "up", "--detach", "--wait", "--wait-timeout", "180", "auth", "gateway"], { env, timeout: 420000 });
+  await docker([...compose, "up", "--pull", "never", "--detach", "--wait", "--wait-timeout", "180", "auth", "gateway"], { env, timeout: 420000 });
   for (const file of await migrationFiles()) await applyFile(project, file, { singleTransaction: true });
   await psql(project, `alter role atlas_app with password '${scramVerifier(secrets.appDbPassword)}';`, { label: "Contraseña de atlas_app" });
 
   // Usuarios ficticios desde un contenedor efímero en la red interna. El token de administración caduca
   // en 60 s y viaja por la entrada estándar, nunca como argumento ni variable del contenedor (SR-T-03).
   const job = JSON.stringify({ token: serviceRoleToken(secrets.jwtSecret), password: fictitiousPassword, emails });
-  await withInput([...compose, "--profile", "setup", "run", "--rm", "--no-deps", "-T", "users"], job, {
+  await withInput([...compose, "--profile", "setup", "run", "--pull", "never", "--rm", "--no-deps", "-T", "users"], job, {
     label: "Usuarios ficticios",
     env,
     timeout: 300000,
