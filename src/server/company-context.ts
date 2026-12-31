@@ -1,6 +1,6 @@
 // Contexto de una pantalla de sociedad dentro de la transacción: membresía, sociedad, permisos efectivos y, solo si el
 // permiso de la pantalla se cumple, sus datos. Sin dependencias de Next.js para poder probarlo con node:test.
-// Ver openspec/changes/add-contextual-navigation/design.md, decisión 2.
+// Ver openspec/changes/archive/2026-12-31-add-contextual-navigation/design.md, decisión 2.
 import { canOpen, type EffectivePermission, type Screen } from "./screens.ts";
 import type { Queryable } from "./transaction.ts";
 

@@ -156,7 +156,7 @@ La aplicación SHALL ofrecer una pantalla protegida de administración de acceso
 
 #### Scenario: Acceso sin permiso
 - **WHEN** Ana abre la pantalla, o Bruno con Atlas CL activa
-- **THEN** reciben un 404 con la misma página que ante una ruta inexistente, sin datos de miembros ni título propio, y `/workspace` no les muestra el enlace
+- **THEN** reciben un 404 con la misma página que ante una ruta inexistente, sin datos de miembros ni título propio, y el menú no les ofrece la pantalla
 
 #### Scenario: Operación desde la pantalla
 - **WHEN** Bruno envía un formulario válido desde el origen de la aplicación

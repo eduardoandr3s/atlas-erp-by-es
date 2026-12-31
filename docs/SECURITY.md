@@ -31,7 +31,7 @@ Cada pantalla de sociedad declara su permiso en `src/server/screens.ts`, o `null
 - El marco muestra a cada persona su propio correo. No interviene en la autorización ni llega a los registros. Si otra pestaña cambia de usuario, la antigua conserva el correo anterior hasta recargar.
 - El resultado esperado por persona y sociedad está escrito a mano en las [pruebas](../tests/navigation-scenarios.mjs), para que un permiso mal declarado no pase inadvertido.
 
-Ver el [diseño](../openspec/changes/add-contextual-navigation/design.md).
+Ver el [diseño](../openspec/changes/archive/2026-12-31-add-contextual-navigation/design.md).
 
 ### Administración de accesos
 

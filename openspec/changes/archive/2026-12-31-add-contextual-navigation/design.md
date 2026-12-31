@@ -2,7 +2,7 @@
 
 ## Context
 
-`/workspace` y `/access` repiten la misma secuencia: validar la sesión, leer la cookie `atlas_company`, abrir una transacción con ese contexto, comprobar la membresía y, si no es válida, registrar el rechazo y descartar la cookie. Cada una escribe después sus propios enlaces. Ver los diseños de la [sesión](../archive/2026-12-21-add-authenticated-session/design.md) y de los [accesos](../archive/2026-12-31-add-access-administration/design.md), y los ADR [0003](../../../docs/adr/0003-multi-company-architecture.md) y [0004](../../../docs/adr/0004-authorization-model.md).
+`/workspace` y `/access` repiten la misma secuencia: validar la sesión, leer la cookie `atlas_company`, abrir una transacción con ese contexto, comprobar la membresía y, si no es válida, registrar el rechazo y descartar la cookie. Cada una escribe después sus propios enlaces. Ver los diseños de la [sesión](../2026-12-21-add-authenticated-session/design.md) y de los [accesos](../2026-12-31-add-access-administration/design.md), y los ADR [0003](../../../../docs/adr/0003-multi-company-architecture.md) y [0004](../../../../docs/adr/0004-authorization-model.md).
 
 Las pantallas son componentes de servidor sin JavaScript propio. El único permiso del catálogo es `access.manage`.
 

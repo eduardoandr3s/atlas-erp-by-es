@@ -28,5 +28,13 @@
 - [x] 4.1 Actualizar README, ARCHITECTURE, SECURITY y la hoja de ruta. Explicar cómo añade un módulo su pantalla y fijar en SECURITY la comparación de sociedad como condición para el hito 3. Verificar enlaces.
 - [x] 4.2 Ejecutar la secuencia completa de controles y registrar los resultados. En local, el 31 de diciembre de 2026, sin fallos ni omisiones: lint, tipos, compilación, 76 unitarias, 1 de humo, 3 de base de datos, 56 de sesión, 1 de contenedor y OpenSpec estricto. Después de la de sesión solo cambiaron una prueba unitaria y la documentación.
 - [x] 4.3 Solicitar en paralelo la revisión de qa_engineer y security_reviewer, consolidar, corregir, añadir regresiones y solicitar una nueva revisión. Dos rondas con PASS de ambos. Detalle en design.md.
-- [ ] 4.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
-- [ ] 4.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
+- [x] 4.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
+- [x] 4.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar.
+
+| Evento | Evidencia |
+|---|---|
+| PR abierta (4.4) | [PR #17](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/17), run [53011252522](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/53011252522) sobre `9babd64`. `quality` y `session` terminaron con éxito en 253 s, con 76 pruebas unitarias, 1 de humo, 1 de contenedor, 3 de base de datos y 56 de sesión, sin fallos ni omisiones. |
+| Push a main (4.5) | Tras integrar por squash, la run [53012194456](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/53012194456) probó `aab36b1`. Los dos trabajos terminaron con éxito en 282 s, con las mismas pruebas y sin fallos ni omisiones. |
+
+- El contenido integrado en `aab36b1` es idéntico al de `9babd64`.
+- El propietario aprobó archivar el cambio el 31 de diciembre de 2026, con el CI de main en verde.
