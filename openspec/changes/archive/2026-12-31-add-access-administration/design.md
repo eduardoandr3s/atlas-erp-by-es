@@ -2,9 +2,9 @@
 
 ## Context
 
-Las tablas de pertenencia (`memberships`, `membership_branches`) y de autorización (`roles`, `role_permissions`, `membership_roles`) ya existen. Sus garantías de integridad y de [revocación duradera](../../specs/contextual-authorization/spec.md) se aplican con claves compuestas y triggers. `authenticated` no tiene privilegios de escritura sobre ninguna de ellas y solo lee lo propio. El servidor llega a PostgreSQL con `atlas_app`, cambia a `authenticated` y fija usuario y sociedad en cada transacción ([adaptador](../archive/2026-12-21-add-authenticated-session/design.md#adaptador-transaccional)).
+Las tablas de pertenencia (`memberships`, `membership_branches`) y de autorización (`roles`, `role_permissions`, `membership_roles`) ya existen. Sus garantías de integridad y de [revocación duradera](../../../specs/contextual-authorization/spec.md) se aplican con claves compuestas y triggers. `authenticated` no tiene privilegios de escritura sobre ninguna de ellas y solo lee lo propio. El servidor llega a PostgreSQL con `atlas_app`, cambia a `authenticated` y fija usuario y sociedad en cada transacción ([adaptador](../2026-12-21-add-authenticated-session/design.md#adaptador-transaccional)).
 
-Este incremento añade la primera escritura privilegiada desde la aplicación y la primera auditoría de negocio ([ADR 0011](../../../docs/adr/0011-audit-strategy.md)). Resuelve el riesgo [SR-D-09](../archive/2026-12-21-add-contextual-authorization/design.md#risks--trade-offs).
+Este incremento añade la primera escritura privilegiada desde la aplicación y la primera auditoría de negocio ([ADR 0011](../../../../docs/adr/0011-audit-strategy.md)). Resuelve el riesgo [SR-D-09](../2026-12-21-add-contextual-authorization/design.md#risks--trade-offs).
 
 ## Goals / Non-Goals
 

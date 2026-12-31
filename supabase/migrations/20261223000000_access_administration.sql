@@ -1,5 +1,5 @@
 -- Administración de accesos: lectura administrativa, operaciones con autorización propia y auditoría de negocio.
--- Ver openspec/changes/add-access-administration/design.md.
+-- Ver openspec/changes/archive/2026-12-31-add-access-administration/design.md.
 
 -- Con search_path vacío PostgreSQL sigue buscando tipos y tablas primero en pg_temp: un dominio temporal llamado uuid
 -- ejecutaba código como el propietario dentro de una función SECURITY DEFINER (SEC-I-01). Dos barreras: los roles de la

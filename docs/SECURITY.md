@@ -41,7 +41,7 @@ Límites que hay que conocer:
 - **Enumeración de cuentas.** Un administrador puede saber si un correo tiene cuenta. Es un riesgo aceptado, y cada rechazo queda registrado sin el correo.
 - **Administrador único.** Necesita a otra persona para cambiar sus accesos. Aprovisionar el primero fuera del entorno local está pendiente.
 
-Ver el [diseño](../openspec/changes/add-access-administration/design.md) y las pruebas de [base](../supabase/tests/access-administration.test.sql) y de [aplicación](../tests/access-scenarios.mjs).
+Ver el [diseño](../openspec/changes/archive/2026-12-31-add-access-administration/design.md) y las pruebas de [base](../supabase/tests/access-administration.test.sql) y de [aplicación](../tests/access-scenarios.mjs).
 
 ### Despliegue
 

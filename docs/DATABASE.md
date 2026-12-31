@@ -42,7 +42,7 @@ Cada módulo rechaza además las escrituras nuevas en delegaciones inactivas. Ve
 
 ## Administración y auditoría de accesos
 
-La [migración](../supabase/migrations/20261223000000_access_administration.sql) añade tres piezas. Ver el [diseño](../openspec/changes/add-access-administration/design.md).
+La [migración](../supabase/migrations/20261223000000_access_administration.sql) añade tres piezas. Ver el [diseño](../openspec/changes/archive/2026-12-31-add-access-administration/design.md).
 
 - **Lectura administrativa.** Quien tiene `access.manage` en la sociedad activa lee sus delegaciones, membresías, roles y asignaciones, también los revocados o inactivos. `private.list_member_emails()` le da el correo de cada miembro. Por eso una consulta que quiera solo lo propio debe filtrar por `private.active_membership_id()`, como hace `/workspace`: RLS ya no lo limita por sí sola para un administrador.
 - **Operaciones.** Siete funciones `private.admin_*` son la única vía de escritura de la aplicación en estas tablas. Bloquean la sociedad, vuelven a comprobar el permiso después del bloqueo y devuelven `applied` o `unchanged`. Rechazan con `atlas.access:<código>` y SQLSTATE `42501` (falta autorización) o `23514` (estado no válido). Exigen `READ COMMITTED`.
