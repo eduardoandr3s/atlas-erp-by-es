@@ -59,6 +59,7 @@ El [`Dockerfile`](../Dockerfile) y [`compose.yaml`](../compose.yaml) reproducen 
 `supabase/compose.yaml` ejecuta la imagen PostgreSQL de Supabase fijada por digest y publicada solo en 127.0.0.1. Se descartó el CLI de Supabase porque con Docker publica la base en todas las interfaces. La carpeta `supabase/` sigue su convención (`migrations`, `seed.sql`, `tests`).
 
 - `scripts/local-database.mjs` recrea la base y aplica cada migración en su propia transacción con `psql` dentro del contenedor. No hay seguimiento de migraciones: cada `reset` parte de cero. Antes de cualquier entorno compartido habrá que adoptar uno.
+- `scripts/local-images.mjs` descarga antes las imágenes que falten, solo de una lista cerrada de repositorios y fijadas por digest, y los servicios arrancan con `--pull never`. PostgreSQL y Auth proceden de `ghcr.io` porque `public.ecr.aws` limita las descargas sin cuenta y hacía fallar el CI. Solo se reintenta la descarga: repetir el arranque, las migraciones o las pruebas ocultaría fallos intermitentes reales. Añadir una imagen de otro origen exige ampliar esa lista.
 - Las pruebas usan pgTAP de la imagen, sin dependencias npm. Cambian al rol `authenticated` para que RLS se aplique.
 - El flujo `quality` ejecuta `npm run test:db` después de la verificación del contenedor.
 - `db:reset` arranca también Supabase Auth (GoTrue `v2.199.0`, la versión del CLI 3.7.0) sin publicar puertos y una pasarela nginx con una lista blanca de rutas en 127.0.0.1. Los usuarios ficticios se crean desde un contenedor efímero de la imagen de Node ya fijada.

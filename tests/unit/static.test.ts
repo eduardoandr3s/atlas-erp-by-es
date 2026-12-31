@@ -44,7 +44,7 @@ test("el token de administración solo viaja por la entrada estándar del trabaj
   const users = compose.slice(compose.indexOf("\n  users:"));
   assert.doesNotMatch(users, /environment:|TOKEN/, "El servicio users no debe recibir variables de entorno");
   const script = await readFile(join(root, "scripts", "local-database.mjs"), "utf8");
-  assert.match(script, /withInput\(\[\.\.\.compose, "--profile", "setup", "run", "--rm", "--no-deps", "-T", "users"\], job,/);
+  assert.match(script, /withInput\(\[\.\.\.compose, "--profile", "setup", "run", "--pull", "never", "--rm", "--no-deps", "-T", "users"\], job,/);
   assert.match(script, /serviceRoleToken\(secrets\.jwtSecret\)/);
   const secrets = await readFile(join(root, "scripts", "local-secrets.mjs"), "utf8");
   assert.match(secrets, /exp: now \+ 60 \}/, "El token de administración debe caducar en 60 s");

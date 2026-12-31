@@ -45,7 +45,9 @@ Las decisiones y sus límites están en el [diseño del cambio](openspec/changes
 
 ## Base de datos y Auth locales
 
-Requiere Docker con Compose (probado con Docker 29.10.1 y Compose 5.8.1) y acceso a `public.ecr.aws` y Docker Hub. La imagen PostgreSQL de Supabase solo se publica para `linux/amd64`.
+Requiere Docker con Compose (probado con Docker 29.10.1 y Compose 5.8.1) y acceso a `ghcr.io` y Docker Hub. Las imágenes están publicadas para `linux/amd64` y `linux/arm64`; solo se ha probado la primera.
+
+Las imágenes que falten se descargan antes de arrancar, con reintentos si el registro falla de forma temporal. Si no se consiguen, `db:reset` termina sin tocar la base anterior. La de PostgreSQL ocupa unos 735 MB comprimida y cada intento se corta a los 5 minutos: con una conexión de menos de unos 20 Mbit/s, descárgala antes con `docker pull` y la referencia completa de `supabase/compose.yaml`.
 
 ```sh
 npm run db:reset      # recrea base y Auth con secretos nuevos, migraciones, usuarios ficticios y semilla
@@ -123,6 +125,7 @@ git diff --exit-code HEAD -- package.json package-lock.json
 - Instalación, árbol de dependencias o bloqueo: con `EUSAGE`, `ELSPROBLEMS` o un bloqueo modificado, el manifiesto y el bloqueo no concuerdan. Con `EINTEGRITY`, la integridad de una entrada no corresponde al tarball publicado: no regeneres el bloqueo a ciegas y revisa quién cambió esa entrada. Regenera el bloqueo solo con npm 11.19.1, como se explica en [integración continua](docs/ARCHITECTURE.md#integración-continua). Ante errores de red o del registro, como `ECONNRESET` o respuestas 5xx, reintenta sin tocar el bloqueo.
 - Auditoría: hay avisos High o Critical o el registro no respondió. Revisa el aviso original antes de cambiar dependencias y no uses `npm audit fix --force`. Si falló el registro, reintenta cuando se recupere.
 - Contenedor: el registro del paso incluye la salida de `docker compose`. Un fallo al descargar la imagen base desde Docker Hub suele ser transitorio: reintenta sin cambiar el digest. Si la prueba indica una aserción, el `Dockerfile` o `compose.yaml` han perdido una protección o la página cambió.
+- Base de datos y sesión: «No se pudo descargar la imagen» indica un fallo del registro de imágenes, no de la base ni de las pruebas. Si se agotaron los intentos o el tiempo, relanza el trabajo más tarde. Si es un error definitivo, revisa la causa, que suele ser la referencia de la imagen.
 - Resto de pasos: repite su comando en local.
 
 **Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `Dockerfile`, `.dockerignore`, `compose.yaml`, cualquier `compose.override.*`, `scripts/`, `supabase/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario.

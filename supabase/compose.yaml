@@ -2,12 +2,13 @@
 # Usa npm run db:reset y npm run db:stop. Compose fusionaría un compose.override.yaml y leería un .env
 # junto a este archivo si existieran; los scripts los ignoran a propósito. Los secretos llegan solo por el
 # entorno del proceso que lanza Compose, generados por scripts/local-database.mjs en cada recreación.
+# Ese script descarga antes las imágenes que falten y solo admite los repositorios de scripts/local-images.mjs.
 name: atlas-erp-db
 
 services:
   db:
-    # Versión que usa el CLI de Supabase 3.7.0, fijada por el digest de su índice (solo linux/amd64).
-    image: public.ecr.aws/supabase/postgres:17.12.0.009@sha256:284152f16ba3f38a86092f53e7b9b7a42a32d01ef9f1f23d430413a1af3b22a5
+    # Versión que usa el CLI de Supabase 3.7.0, fijada por el digest de su índice.
+    image: ghcr.io/supabase/postgres:17.12.0.009@sha256:284152f16ba3f38a86092f53e7b9b7a42a32d01ef9f1f23d430413a1af3b22a5
     environment:
       # Valor de desarrollo, no un secreto. La base solo es accesible desde este equipo.
       POSTGRES_PASSWORD: atlas-local-only
@@ -28,7 +29,7 @@ services:
   auth:
     # GoTrue de la versión que usa el CLI de Supabase 3.7.0, fijado por el digest de su índice.
     # No publica puertos: solo lo alcanzan la pasarela y el trabajo efímero de usuarios.
-    image: public.ecr.aws/supabase/gotrue:v2.199.0@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
+    image: ghcr.io/supabase/gotrue:v2.199.0@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f
     depends_on:
       db:
         condition: service_healthy
@@ -79,7 +80,7 @@ services:
 
   gateway:
     # Pasarela mínima: solo reenvía la lista blanca de supabase/gateway/nginx.conf.
-    image: public.ecr.aws/nginx/nginx:1.30.9-alpine@sha256:4707e485f8eeab13417ab3204bd04dcfd4e512bfec1ef2d61d60a51ec66f705b
+    image: docker.io/library/nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     depends_on:
       auth:
         condition: service_healthy
