@@ -26,10 +26,10 @@
 
 - [x] 4.1 Actualizar README (registros necesarios, arquitecturas de PostgreSQL y conexiones lentas) y ARCHITECTURE. Verificar enlaces.
 - [x] 4.2 Solicitar en paralelo la revisión de qa_engineer y security_reviewer, consolidar, corregir y solicitar una nueva revisión.
-- [ ] 4.3 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
-- [ ] 4.4 En la misma PR, medir tres ejecuciones con las descargas cambiadas y un solo trabajo, y otras tres con el flujo dividido. Registrar las medianas y la duración de cada paso, y compararlas con el criterio de integración. Si no se cumple, retirar la división y, de `spec.md`, los requisitos de trabajos simultáneos y de la sesión. Registrar también la duración de las descargas y si hubo reintentos.
-- [ ] 4.5 Con autorización, provocar en una PR temporal un fallo solo en `session` y comprobar que el resultado global es fallido.
-- [ ] 4.6 Con autorización, integrar, verificar en main y solicitar aprobación para archivar, después de `add-access-administration`.
+- [x] 4.3 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
+- [x] 4.4 En la misma PR, medir tres ejecuciones con las descargas cambiadas y un solo trabajo, y otras tres con el flujo dividido. Registrar las medianas y la duración de cada paso, y compararlas con el criterio de integración. Si no se cumple, retirar la división y, de `spec.md`, los requisitos de trabajos simultáneos y de la sesión. Registrar también la duración de las descargas y si hubo reintentos.
+- [x] 4.5 Con autorización, provocar en una PR temporal un fallo solo en `session` y comprobar que el resultado global es fallido.
+- [x] 4.6 Con autorización, integrar, verificar en main y solicitar aprobación para archivar, después de `add-access-administration`.
 
 ## Evidencias
 
@@ -60,3 +60,31 @@ Mediana: 328 s. El criterio de integración no usa esta referencia, sino la del 
 | Mutaciones | 43 aplicadas y 43 detectadas; el control sin mutar pasa |
 
 La descarga de PostgreSQL en local reutilizó las capas ya presentes. La descarga completa desde `ghcr.io` se comprobará en la PR.
+
+## Evidencia remota, integración y archivo · 31 de diciembre de 2026
+
+El propietario autorizó los commits, la [PR #12](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/12), las repeticiones para medir, la PR temporal, la integración y el archivo.
+
+**Medición (4.4).** Desde el inicio del primer trabajo hasta el final del último. Todas las ejecuciones terminaron con éxito, sin pruebas fallidas ni omitidas.
+
+| Flujo | Ejecución | Total | Contenedor | Base de datos | Sesión |
+|---|---|---|---|---|---|
+| Un trabajo, `9aad223` | [52968546562](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52968546562), intento 1 | 372 s | 46 s | 82 s | 206 s |
+| | Intento 2 | 356 s | 39 s | 73 s | 206 s |
+| | Intento 3 | 365 s | 46 s | 76 s | 204 s |
+| Dos trabajos, `3391f8d` | [52971306210](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52971306210), intento 1 | 276 s | 32 s | 57 s | 249 s |
+| | Intento 2 | 271 s | 38 s | 77 s | 245 s |
+| | Intento 3 | 288 s | 38 s | 63 s | 254 s |
+
+- **Criterio cumplido:** la mediana baja de 365 a 276 s, 89 s menos. El mínimo era 60 s.
+- **Ahorro frente al flujo anterior:** 52 s, desde los 328 s de 2.1. La descarga de PostgreSQL desde `ghcr.io` tardó entre 30 y 36 s con un trabajo y entre 14 y 36 s con dos. Es más lenta que la de `public.ecr.aws`.
+- **Reintentos:** ninguno. Todas las imágenes se descargaron al primer intento, así que los reintentos solo están probados en local.
+- **Alias de YAML:** GitHub los acepta.
+- **Sin observar en GitHub:** la cancelación de una ejecución obsoleta con dos trabajos. La configuración de concurrencia no cambia y una prueba estática la fija.
+
+| Escenario | Ejecución y resultado |
+|---|---|
+| Fallo solo en `session` (4.5) | [PR temporal #13](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/13), run [52975273653](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52975273653). `session` falló en «Verificar la sesión» y `quality` terminó con éxito sobre el mismo SHA. El resultado global fue fallido. Se cerró sin integrar y se borró su rama. |
+| Push a main (4.6) | Tras integrar por squash, la run [52975709791](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52975709791) probó `4bb7fd8`. Los dos trabajos terminaron con éxito en 265 s, con 65 pruebas unitarias, 3 de base de datos y 37 de sesión. |
+
+`main` no tiene reglas de protección: GitHub permite integrar aunque falle un trabajo. Exigir `quality` y `session` queda pendiente de decisión del propietario.

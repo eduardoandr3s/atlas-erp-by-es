@@ -2,7 +2,7 @@
 
 ## Context
 
-`quality.yml` tiene un único trabajo con 21 pasos declarados en serie. Sus garantías están en la [especificación](../../specs/quality-pipeline/spec.md) y sus riesgos en el [diseño original](../archive/2026-12-20-setup-quality-pipeline/design.md). `test:session` crea un proyecto de Docker, secretos y puertos propios, y solo necesita `node_modules` y la compilación.
+`quality.yml` tiene un único trabajo con 21 pasos declarados en serie. Sus garantías están en la [especificación](../../../specs/quality-pipeline/spec.md) y sus riesgos en el [diseño original](../2026-12-20-setup-quality-pipeline/design.md). `test:session` crea un proyecto de Docker, secretos y puertos propios, y solo necesita `node_modules` y la compilación.
 
 ## Goals / Non-Goals
 
