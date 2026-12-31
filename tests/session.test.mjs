@@ -17,6 +17,9 @@ import { composeArgs, docker, psql, reset, root } from "../scripts/local-databas
 import { fictitiousPassword } from "../scripts/local-secrets.mjs";
 import { accessScenarios } from "./access-scenarios.mjs";
 
+// Fallo provocado para la tarea 4.5 de speed-up-quality-pipeline. No integrar.
+if (process.env.GITHUB_ACTIONS === "true") throw new Error("Fallo provocado solo en la prueba de sesión.");
+
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const project = `atlas-erp-session-test-${process.pid}-${Date.now()}`;
 const password = fictitiousPassword;
