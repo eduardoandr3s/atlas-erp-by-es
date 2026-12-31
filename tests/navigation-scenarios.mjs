@@ -1,6 +1,6 @@
 // Escenarios del marco común, el menú y la página 404. Los invoca tests/session.test.mjs con la aplicación, Auth y la
 // base ya arrancadas. Usan inicios de sesión propios y restauran los accesos de la semilla.
-// Ver openspec/changes/add-contextual-navigation/specs/contextual-navigation/spec.md.
+// Ver openspec/specs/contextual-navigation/spec.md.
 import assert from "node:assert/strict";
 
 import { screens } from "../src/server/screens.ts";

@@ -1,6 +1,6 @@
 // Pantallas de sociedad y permiso que exige cada una. Es la fuente de la autorización de la pantalla: companyPage lo
 // comprueba en cada petición y el menú se deriva de aquí. Sin dependencias de Next.js para probarlo con node:test.
-// Ver openspec/changes/add-contextual-navigation/design.md.
+// Ver openspec/changes/archive/2026-12-31-add-contextual-navigation/design.md.
 
 export type EffectivePermission = { code: string; branch_code: string | null };
 
