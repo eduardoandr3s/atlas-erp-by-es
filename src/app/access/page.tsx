@@ -4,7 +4,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { LogoutForm } from "@/app/logout-form";
-import { accessResultMessage, wholeCompanyScope, type AccessAction } from "@/server/access";
+import { accessResultMessage, expectedCompanyField, wholeCompanyScope, type AccessAction } from "@/server/access";
 import { requireSession } from "@/server/auth";
 import { withContext } from "@/server/database";
 import { companyCookie, parseUuid } from "@/server/http";
@@ -42,6 +42,7 @@ const eventLabels: Record<string, string> = {
 const fieldClass = "rounded border border-slate-400 px-2 py-1 text-sm";
 
 function ActionForm({
+  companyId,
   operation,
   fields = {},
   label,
@@ -49,6 +50,8 @@ function ActionForm({
   describedBy,
   children,
 }: {
+  // Sociedad mostrada: el servidor rechaza el envío si la activa ya es otra.
+  companyId: string;
   operation: AccessAction;
   fields?: Record<string, string>;
   label: string;
@@ -60,6 +63,7 @@ function ActionForm({
   return (
     <form method="post" action="/access/actions" data-operation={operation} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="operation" value={operation} />
+      <input type="hidden" name={expectedCompanyField} value={companyId} />
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -147,7 +151,7 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Añadir miembro</h2>
-        <ActionForm operation="add_membership" label="Añadir">
+        <ActionForm companyId={companyId} operation="add_membership" label="Añadir">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Correo de una cuenta existente
             <input name="email" type="email" required maxLength={254} autoComplete="off" className={fieldClass} />
@@ -182,9 +186,9 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
                   {member.active ? "" : " · Revocada"}
                 </h3>
                 {!editable ? null : member.active ? (
-                  <ActionForm operation="revoke_membership" fields={{ membership_id: member.id }} label="Revocar membresía" subject={`de ${name}`} />
+                  <ActionForm companyId={companyId} operation="revoke_membership" fields={{ membership_id: member.id }} label="Revocar membresía" subject={`de ${name}`} />
                 ) : (
-                  <ActionForm operation="reactivate_membership" fields={{ membership_id: member.id }} label="Reactivar" subject={`a ${name}`} />
+                  <ActionForm companyId={companyId} operation="reactivate_membership" fields={{ membership_id: member.id }} label="Reactivar" subject={`a ${name}`} />
                 )}
               </header>
               {editable ? null : <p className="text-sm text-slate-600">Otra persona con permiso de administración debe cambiar tus accesos.</p>}
@@ -199,12 +203,12 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
                   {own.map((id) => (
                     <li key={id} data-member-branch={id} className="flex items-center justify-between gap-3 text-sm">
                       {branchName(id)}
-                      {editable ? <ActionForm operation="remove_branch" fields={{ membership_id: member.id, branch_id: id }} label="Retirar" subject={`${branchName(id)} a ${name}`} /> : null}
+                      {editable ? <ActionForm companyId={companyId} operation="remove_branch" fields={{ membership_id: member.id, branch_id: id }} label="Retirar" subject={`${branchName(id)} a ${name}`} /> : null}
                     </li>
                   ))}
                 </ul>
                 {editable && member.active && available.length > 0 ? (
-                  <ActionForm operation="authorize_branch" fields={{ membership_id: member.id }} label="Autorizar" subject={`delegación a ${name}`} describedBy="branch-warning">
+                  <ActionForm companyId={companyId} operation="authorize_branch" fields={{ membership_id: member.id }} label="Autorizar" subject={`delegación a ${name}`} describedBy="branch-warning">
                     <label className="flex flex-col gap-1 text-sm">
                       Nueva delegación
                       <select name="branch_id" required defaultValue="" className={fieldClass}>
@@ -229,12 +233,12 @@ export default async function AccessPage({ searchParams }: { searchParams: Promi
                       .map((assignment) => (
                         <li key={assignment.id} data-assignment={assignment.id} className="flex items-center justify-between gap-3 text-sm">
                           {roleName(assignment.role_id)} · {assignment.branch_id ? branchName(assignment.branch_id) : "Toda la sociedad"}
-                          {editable ? <ActionForm operation="revoke_assignment" fields={{ assignment_id: assignment.id }} label="Revocar" subject={`${roleName(assignment.role_id)} en ${assignment.branch_id ? branchName(assignment.branch_id) : "toda la sociedad"} a ${name}`} /> : null}
+                          {editable ? <ActionForm companyId={companyId} operation="revoke_assignment" fields={{ assignment_id: assignment.id }} label="Revocar" subject={`${roleName(assignment.role_id)} en ${assignment.branch_id ? branchName(assignment.branch_id) : "toda la sociedad"} a ${name}`} /> : null}
                         </li>
                       ))}
                   </ul>
                   {editable ? (
-                    <ActionForm operation="assign_role" fields={{ membership_id: member.id }} label="Asignar" subject={`rol a ${name}`} describedBy="role-scope-note">
+                    <ActionForm companyId={companyId} operation="assign_role" fields={{ membership_id: member.id }} label="Asignar" subject={`rol a ${name}`} describedBy="role-scope-note">
                       <label className="flex flex-col gap-1 text-sm">
                         Rol
                         <select name="role_id" required defaultValue="" className={fieldClass}>

@@ -33,6 +33,8 @@ Las escrituras pasan por funciones `SECURITY DEFINER` que toman actor y sociedad
 
 Toda función de `private` fija `search_path = pg_catalog, pg_temp`. Un `search_path` vacío no basta: PostgreSQL buscaría los tipos primero en `pg_temp`. Los roles de la aplicación tampoco pueden crear objetos temporales.
 
+Además, el manejador `POST /access/actions` rechaza sin efectos, con un aviso, un formulario abierto en otra sociedad. Compara la sociedad mostrada que envía el formulario (`expected_company_id`) con la activa, y ese dato solo sirve para rechazar. Evita errores de uso al cambiar de sociedad en otra pestaña. No sustituye a los permisos ni a la RLS, y las funciones de la base no hacen esta comprobación: cualquier manejador nuevo debe repetirla. Ver el [diseño](../openspec/changes/add-company-mismatch-guard/design.md).
+
 Límites que hay que conocer:
 
 - **Todos los administradores son equivalentes.** Cada uno puede nombrar a otros y revocar a los demás.
@@ -77,7 +79,7 @@ Un intento rechazado sigue una vía independiente para que la reversión no borr
 
 Conservar cambios seleccionados de estado o asignación y solo nombres de campos personales. Excluir contraseñas, tokens, claves, identificadores fiscales completos y cuerpos de solicitudes. Definir plazos de conservación, protección adicional e incorporación de alertas en fases posteriores.
 
-**Implementado para los accesos.** Los cambios se guardan en `access_events`, que solo leen los administradores de la sociedad. Los rechazos van al registro estructurado de seguridad después de revertir la transacción, con acción, motivo, usuario, sociedad, identificadores validados y correlación: `access.denied` (falta de autorización o petición no válida), `access.rejected` (estado no admitido) y `access.error` (fallo inesperado o sociedad sin administrador). `access_events` es inalterable ante escrituras ordinarias, también del propietario, pero no ante quien pueda alterar la tabla o sus triggers: esa protección es organizativa. El registro de seguridad es la salida del proceso y todavía no se conserva ni genera alertas.
+**Implementado para los accesos.** Los cambios se guardan en `access_events`, que solo leen los administradores de la sociedad. Los rechazos van al registro estructurado de seguridad al terminar la transacción, que se revierte o no contiene escrituras, con acción, motivo, usuario, sociedad, identificadores validados y correlación: `access.denied` (falta de autorización o petición no válida), `access.rejected` (estado no admitido) y `access.error` (fallo inesperado o sociedad sin administrador). El motivo `company_mismatch`, y `access.error` si la base falla durante ese rechazo, añaden `expected_company`, la sociedad que declaró el formulario: es un dato del cliente, no una prueba de acceso. `access_events` es inalterable ante escrituras ordinarias, también del propietario, pero no ante quien pueda alterar la tabla o sus triggers: esa protección es organizativa. El registro de seguridad es la salida del proceso y todavía no se conserva ni genera alertas.
 
 ## Atlas AI
 

@@ -80,6 +80,7 @@ Para probarla, inicia sesión como `bruno@atlas.test`, elige Atlas ES y abre «A
 2. Inicia sesión como Diego en otro navegador: ve Atlas ES y Madrid.
 3. Con Bruno, revoca la membresía de Diego. En su siguiente petición, Diego pierde el acceso.
 4. «Cambios recientes» muestra un evento por cada cambio.
+5. Con `/access` abierto en Atlas ES, elige Atlas CL en otra pestaña y envía un formulario de la primera. No se aplica: la aplicación avisa de que estás en Atlas CL y te deja elegir sociedad.
 
 Nadie puede cambiar sus propios accesos, y solo se conceden permisos que ya se tienen en el mismo ámbito. Con Atlas CL activa, o como Ana, `/access` responde 404. El alta exige que la cuenta ya exista: la aplicación no crea usuarios ni envía correos. Los intentos rechazados aparecen en la salida de la aplicación como eventos `access.denied`, `access.rejected` o `access.error`. Ver la [guía de seguridad](docs/SECURITY.md#administración-de-accesos).
 
