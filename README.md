@@ -95,6 +95,8 @@ Consulta los [criterios de aceptación](openspec/specs/quality-pipeline/spec.md)
 
 El flujo [`quality`](.github/workflows/quality.yml) de GitHub Actions se ejecuta al abrir, reabrir o actualizar una PR hacia `main` y en cada push a `main`, también cuando solo cambia documentación. Usa las versiones de `.nvmrc` y `packageManager` y permisos de solo lectura. No recibe secretos del repositorio, solo el token automático de lectura de GitHub. Una revisión nueva de la misma PR cancela la ejecución anterior. Los pushes a `main` no se cancelan entre sí.
 
+Tiene dos trabajos simultáneos: `quality`, con todos los controles salvo la sesión, y `session`, con la prueba de sesión, que es la más larga. Cada uno repite la preparación con sus controles de origen y auditoría. **Una revisión solo es válida si los dos están en verde.**
+
 Para reproducirlo en local, con las mismas versiones, `jq` instalado y sin cambios pendientes en el manifiesto ni en el bloqueo, ejecuta en orden
 
 ```sh
@@ -117,7 +119,7 @@ npm run test:session
 git diff --exit-code HEAD -- package.json package-lock.json
 ```
 
-**Leer un fallo.** En la pestaña Actions, abre la ejecución y el trabajo `quality`. El registro muestra el evento y el SHA probado. En una PR es la fusión propuesta con `main` y también aparece el SHA de cabecera. El primer paso en rojo es la causa. Los siguientes quedan omitidos y no cuentan como superados. Una ejecución cancelada o pendiente no acredita la revisión.
+**Leer un fallo.** En la pestaña Actions, abre la ejecución y el trabajo en rojo, `quality` o `session`. Pueden fallar los dos, porque ninguno espera al otro. El registro muestra el evento y el SHA probado. En una PR es la fusión propuesta con `main` y también aparece el SHA de cabecera. El primer paso en rojo es la causa. Los siguientes de ese trabajo quedan omitidos y no cuentan como superados. Una ejecución cancelada o pendiente no acredita la revisión.
 
 - Versiones de Node y npm: `.nvmrc` debe contener solo una versión X.Y.Z y `packageManager` debe tener el formato `npm@X.Y.Z`. El mensaje de error indica el archivo.
 - Manifiesto. Si falla `package.json`, revisa la ruta indicada. Usa versiones, rangos o etiquetas del registro en las cuatro secciones de dependencias y en los `overrides`. Estos últimos admiten también referencias como `$ref`. Las URL, rutas, tarballs, alias y repositorios git pueden cambiar lo que instala npm aunque el bloqueo siga intacto. Ejecuta `bash tests/manifest-sources.sh` para comprobar la regla.
@@ -128,7 +130,7 @@ git diff --exit-code HEAD -- package.json package-lock.json
 - Base de datos y sesión: «No se pudo descargar la imagen» indica un fallo del registro de imágenes, no de la base ni de las pruebas. Si se agotaron los intentos o el tiempo, relanza el trabajo más tarde. Si es un error definitivo, revisa la causa, que suele ser la referencia de la imagen.
 - Resto de pasos: repite su comando en local.
 
-**Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `Dockerfile`, `.dockerignore`, `compose.yaml`, cualquier `compose.override.*`, `scripts/`, `supabase/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario.
+**Límites.** Una ejecución verde no demuestra el aislamiento entre sociedades ni sustituye las revisiones de QA y seguridad. La auditoría puede cambiar de resultado al publicarse avisos nuevos aunque el bloqueo no cambie. Como el flujo ejecuta el código de la propia PR, revisa a mano los cambios en `.github/`, el manifiesto, el bloqueo, `.npmrc`, `.nvmrc`, `tests/`, `Dockerfile`, `.dockerignore`, `compose.yaml`, cualquier `compose.override.*`, `scripts/`, `supabase/`, `openspec/config.yaml` y la configuración de lint, TypeScript, Next.js y PostCSS, porque esos archivos alteran o ejecutan los controles. Por ahora el resultado no es obligatorio para fusionar. Exigirlo queda pendiente de decisión del propietario; en ese caso, la regla debe incluir los dos trabajos.
 
 ## Rutas de lectura
 

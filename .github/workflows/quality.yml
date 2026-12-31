@@ -15,29 +15,35 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('quality-pr-{0}', github.event.pull_request.number) || format('quality-push-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  OPENSPEC_TELEMETRY: "0"
+  DO_NOT_TRACK: "1"
+  OPENSPEC_NO_UPDATE_CHECK: "1"
+  npm_config_fund: "false"
+  npm_config_update_notifier: "false"
+
 defaults:
   run:
     shell: bash
 
+# Dos trabajos simultáneos e independientes: la revisión solo es válida si terminan bien los dos.
+# Cada uno repite la preparación completa, con sus controles de origen y auditoría, mediante alias de YAML.
+# Ningún trabajo ni paso usa if, needs ni continue-on-error: GitHub da por correcto un trabajo omitido.
 jobs:
   quality:
     name: quality
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
-      OPENSPEC_TELEMETRY: "0"
-      DO_NOT_TRACK: "1"
-      OPENSPEC_NO_UPDATE_CHECK: "1"
-      npm_config_fund: "false"
-      npm_config_update_notifier: "false"
     steps:
-      - name: Obtener la revisión
+      - &checkout
+        name: Obtener la revisión
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Identificar la revisión probada
+      - &identify-revision
+        name: Identificar la revisión probada
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -47,7 +53,8 @@ jobs:
             echo "SHA de cabecera de la PR: ${PR_HEAD_SHA}"
           fi
 
-      - name: Resolver versiones de Node y npm
+      - &resolve-toolchain
+        name: Resolver versiones de Node y npm
         id: toolchain
         run: |
           # Dígitos ASCII explícitos: un rango [0-9] depende del locale y admitiría otros dígitos Unicode.
@@ -67,18 +74,21 @@ jobs:
           echo "npm=${npm_version}" >> "${GITHUB_OUTPUT}"
 
       # El manifiesto puede cambiar el origen incluso con un bloqueo válido.
-      - name: Verificar el origen del bloqueo y del manifiesto
+      - &verify-sources
+        name: Verificar el origen del bloqueo y del manifiesto
         run: |
           jq --version
           bash .github/scripts/check-lockfile-sources.sh
 
-      - name: Preparar Node
+      - &setup-node
+        name: Preparar Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.toolchain.outputs.node }}
           package-manager-cache: false
 
-      - name: Preparar npm
+      - &setup-npm
+        name: Preparar npm
         env:
           NPM_VERSION: ${{ steps.toolchain.outputs.npm }}
         run: |
@@ -86,7 +96,8 @@ jobs:
             npm install --global "npm@${NPM_VERSION}" --registry=https://registry.npmjs.org/
           fi
 
-      - name: Verificar versiones efectivas
+      - &verify-toolchain
+        name: Verificar versiones efectivas
         env:
           NODE_VERSION: ${{ steps.toolchain.outputs.node }}
           NPM_VERSION: ${{ steps.toolchain.outputs.npm }}
@@ -98,17 +109,21 @@ jobs:
           fi
 
       # Audita el bloqueo antes de instalar para no ejecutar código de dependencias con avisos graves.
-      - name: Auditar dependencias
+      - &audit
+        name: Auditar dependencias
         run: npm audit --package-lock-only --audit-level=high --include=dev --registry=https://registry.npmjs.org/
 
-      - name: Instalar dependencias desde el bloqueo
+      - &install
+        name: Instalar dependencias desde el bloqueo
         # --prefer-online obtiene cada tarball por su URL, revalidada con el registro, en lugar de tomar de la caché cualquier contenido con esa integridad.
         run: npm ci --no-audit --prefer-online --registry=https://registry.npmjs.org/
 
-      - name: Comprobar el árbol de dependencias
+      - &verify-tree
+        name: Comprobar el árbol de dependencias
         run: npm ls --all > /dev/null
 
-      - name: Comprobar que el bloqueo no cambió tras la instalación
+      - &verify-lockfile-after-install
+        name: Comprobar que el bloqueo no cambió tras la instalación
         run: git diff --exit-code HEAD -- package.json package-lock.json
 
       - name: Validar especificaciones OpenSpec
@@ -120,7 +135,8 @@ jobs:
       - name: Comprobar tipos
         run: npm run typecheck
 
-      - name: Compilar
+      - &build
+        name: Compilar
         run: npm run build
 
       - name: Prueba de humo HTTP
@@ -137,10 +153,32 @@ jobs:
       - name: Verificar la base de datos
         run: npm run test:db
 
+      - &verify-lockfile-at-end
+        name: Comprobar que el bloqueo no cambió al terminar
+        run: git diff --exit-code HEAD -- package.json package-lock.json
+
+  # La prueba más larga. Solo necesita la aplicación compilada: crea su propia base desechable.
+  session:
+    name: session
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - *identify-revision
+      - *resolve-toolchain
+      - *verify-sources
+      - *setup-node
+      - *setup-npm
+      - *verify-toolchain
+      - *audit
+      - *install
+      - *verify-tree
+      - *verify-lockfile-after-install
+      - *build
+
       # Auth, base y aplicación compilada en el daemon efímero, solo en 127.0.0.1, con secretos efímeros
       # generados y enmascarados en la propia ejecución. Sin servicios remotos de Supabase.
       - name: Verificar la sesión
         run: npm run test:session
 
-      - name: Comprobar que el bloqueo no cambió al terminar
-        run: git diff --exit-code HEAD -- package.json package-lock.json
+      - *verify-lockfile-at-end
