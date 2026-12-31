@@ -22,7 +22,30 @@ Los permisos se evalúan con `private.has_permission`, que toma usuario y socied
 
 La identidad la valida Supabase Auth en cada petición protegida (`getUser()`), y cualquier error equivale a no autenticado. El navegador nunca llama a Auth ni a PostgreSQL. Las cookies de sesión son `HttpOnly`, `SameSite=Lax` y sin caducidad persistente. Cada `POST` exige el origen configurado y las respuestas prohíben incrustar la aplicación en marcos ajenos. La sociedad activa es una propuesta del navegador que se revalida en cada petición. La sesión caduca a las 12 h o tras 1 h sin actividad; Auth aplica ambas caducidades al renovar, así que el último token de acceso sigue siendo válido hasta 15 min más.
 
-**Condiciones previas al despliegue.** Ningún entorno distinto del local puede ejecutar la aplicación sin: almacén compartido del límite de intentos, con alerta de llenado; Auth accesible solo con su propio límite de frecuencia; proxy de confianza que sobrescriba `X-Forwarded-For`, con colas y límites contados por cliente; cookies con prefijo `__Host-`; y una revisión documentada de `getUser()` frente a `getClaims()`. La aplicación se niega a arrancar fuera del bucle local mientras no existan. Riesgos residuales aceptados solo en local: quien ocupe la cola de espera de una cuenta, o sature la pasarela de Auth, puede impedir temporalmente iniciar sesión o renovarla, sin borrar sesiones y solo mientras dure. Ver el [diseño](../openspec/changes/archive/2026-12-21-add-authenticated-session/design.md) y la [especificación](../openspec/specs/authenticated-session/spec.md).
+### Administración de accesos
+
+Las escrituras pasan por funciones `SECURITY DEFINER` que toman actor y sociedad del contexto, nunca de la petición. Reglas que aplican:
+
+- Nadie administra su propia membresía, sus delegaciones ni sus roles.
+- Solo se asigna un rol cuyos permisos tiene quien lo asigna en todo el ámbito, y solo se autoriza una delegación si no concede en ella permisos que no tenga.
+- Las operaciones de una sociedad se ejecutan de una en una y el permiso se comprueba después del bloqueo. Un administrador ya revocado no completa ninguna operación, y siempre queda al menos uno.
+- Un identificador de otra sociedad recibe la misma respuesta que uno inexistente.
+
+Toda función de `private` fija `search_path = pg_catalog, pg_temp`. Un `search_path` vacío no basta: PostgreSQL buscaría los tipos primero en `pg_temp`. Los roles de la aplicación tampoco pueden crear objetos temporales.
+
+Límites que hay que conocer:
+
+- **Todos los administradores son equivalentes.** Cada uno puede nombrar a otros y revocar a los demás.
+- **Las garantías solo valen dentro de las funciones.** Una migración o una sesión `postgres` que desactive un rol, añada permisos a un rol asignado o revoque membresías puede ampliar permisos o dejar la sociedad sin administrador. La futura gestión de roles debe reutilizar el mismo preámbulo.
+- **Autorizar una delegación la hace visible** aunque no haya roles en ella. Los módulos deben exigir siempre `has_permission` para sus datos.
+- **Enumeración de cuentas.** Un administrador puede saber si un correo tiene cuenta. Es un riesgo aceptado, y cada rechazo queda registrado sin el correo.
+- **Administrador único.** Necesita a otra persona para cambiar sus accesos. Aprovisionar el primero fuera del entorno local está pendiente.
+
+Ver el [diseño](../openspec/changes/add-access-administration/design.md) y las pruebas de [base](../supabase/tests/access-administration.test.sql) y de [aplicación](../tests/access-scenarios.mjs).
+
+### Despliegue
+
+**Condiciones previas al despliegue.** Ningún entorno distinto del local puede ejecutar la aplicación sin: almacén compartido del límite de intentos, con alerta de llenado; Auth accesible solo con su propio límite de frecuencia; proxy de confianza que sobrescriba `X-Forwarded-For`, con colas y límites contados por cliente; cookies con prefijo `__Host-`; límites que impidan que las esperas de bloqueo de una sociedad agoten el pool de conexiones común; conservación del registro de seguridad con aviso si falla su escritura, que hoy se pierde sin rastro y, con la salida del proceso cerrada, puede dejar la aplicación sin responder; y una revisión documentada de `getUser()` frente a `getClaims()`. La aplicación se niega a arrancar fuera del bucle local mientras no existan. Riesgos residuales aceptados solo en local: quien ocupe la cola de espera de una cuenta, o sature la pasarela de Auth, puede impedir temporalmente iniciar sesión o renovarla, sin borrar sesiones y solo mientras dure. Ver el [diseño](../openspec/changes/archive/2026-12-21-add-authenticated-session/design.md) y la [especificación](../openspec/specs/authenticated-session/spec.md).
 
 ## Matriz de acceso
 
@@ -53,6 +76,8 @@ La aplicación aporta acción, actor autenticado, motivo cuando proceda y correl
 Un intento rechazado sigue una vía independiente para que la reversión no borre la evidencia. Probar que una denegación entre sociedades conserva el evento de seguridad y deja los datos intactos. Un fallo del registro no autoriza la operación. Restringir la consulta por permiso y ámbito del evento. Impedir edición y borrado ordinarios incluso a administradores de negocio.
 
 Conservar cambios seleccionados de estado o asignación y solo nombres de campos personales. Excluir contraseñas, tokens, claves, identificadores fiscales completos y cuerpos de solicitudes. Definir plazos de conservación, protección adicional e incorporación de alertas en fases posteriores.
+
+**Implementado para los accesos.** Los cambios se guardan en `access_events`, que solo leen los administradores de la sociedad. Los rechazos van al registro estructurado de seguridad después de revertir la transacción, con acción, motivo, usuario, sociedad, identificadores validados y correlación: `access.denied` (falta de autorización o petición no válida), `access.rejected` (estado no admitido) y `access.error` (fallo inesperado o sociedad sin administrador). `access_events` es inalterable ante escrituras ordinarias, también del propietario, pero no ante quien pueda alterar la tabla o sus triggers: esa protección es organizativa. El registro de seguridad es la salida del proceso y todavía no se conserva ni genera alertas.
 
 ## Atlas AI
 

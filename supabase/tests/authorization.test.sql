@@ -209,8 +209,8 @@ select set_eq($$select code from visible where case_name = 'ana-es' and relation
 select ok((select count(*) from visible where case_name = 'ana-es' and relation = 'permission' and code in ('access.manage', 'test.read', 'test.write')) = 3,
   'Con membresía activa se lee el catálogo de permisos');
 select set_eq($$select relation, code from visible where case_name = 'bruno-cl' and relation in ('role', 'assignment')$$,
-  $$values ('role', 'ADMIN-CL'), ('assignment', '50000000-0000-4000-8000-0000000000b2')$$,
-  'Bruno con Atlas CL activa solo ve su rol y su asignación en Atlas CL');
+  $$values ('role', 'ADMIN-CL'), ('role', 'EMPTY-CL'), ('assignment', '50000000-0000-4000-8000-0000000000b2')$$,
+  'Bruno, que administra Atlas CL, ve todos sus roles y asignaciones y nada de Atlas ES');
 select is_empty($$select 1 from visible where case_name = 'bruno-none'$$, 'Sin sociedad activa no se lee nada de autorización');
 select is_empty($$select 1 from visible where case_name = 'carla-es'$$, 'Una membresía revocada no lee nada de autorización');
 select is_empty($$select 1 from visible where case_name = 'diego-es'$$, 'Sin membresía no se lee nada de autorización');
@@ -296,7 +296,7 @@ select throws_ok($$update public.membership_branches set branch_id = '20000000-0
   '23514', null, 'Una autorización de delegación no se modifica');
 select throws_ok($$update public.memberships set user_id = '00000000-0000-4000-8000-00000000000d' where id = '30000000-0000-4000-8000-00000000000a'$$,
   '23514', null, 'Una membresía no cambia de usuario');
-select throws_ok($$truncate public.membership_roles$$, '23514', 'membership_roles no admite TRUNCATE', 'El propietario no vacía membership_roles');
+select throws_ok($$truncate public.membership_roles cascade$$, '23514', 'membership_roles no admite TRUNCATE', 'El propietario no vacía membership_roles');
 select throws_ok($$truncate public.membership_branches cascade$$, '23514', 'membership_branches no admite TRUNCATE',
   'El propietario no vacía membership_branches');
 select throws_ok($$truncate public.memberships cascade$$, '23514', 'memberships no admite TRUNCATE', 'El propietario no vacía memberships');
@@ -421,8 +421,8 @@ select results_eq($$select count(*)::int from public.membership_roles where memb
 -- Catálogo de las funciones con privilegios de propietario.
 select is_empty($$select p.oid::regprocedure from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosecdef
-    and not coalesce(p.proconfig, '{}') @> array['search_path=""']$$,
-  'Toda función SECURITY DEFINER fija un search_path vacío');
+    and not coalesce(p.proconfig, '{}') @> array['search_path=pg_catalog, pg_temp']$$,
+  'Toda función SECURITY DEFINER fija un search_path con pg_temp al final');
 select is_empty($$select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosecdef$$,
   'Ninguna función SECURITY DEFINER en public');
 select ok((select provolatile = 's' and not proisstrict and prorettype = 'boolean'::regtype

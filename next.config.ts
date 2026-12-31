@@ -34,7 +34,7 @@ const config: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // Páginas con datos privados: nunca en cachés compartidas.
-      ...["/login", "/company", "/workspace"].map((source) => ({
+      ...["/login", "/company", "/workspace", "/access", "/access/actions"].map((source) => ({
         source,
         headers: [{ key: "Cache-Control", value: "private, no-store" }],
       })),

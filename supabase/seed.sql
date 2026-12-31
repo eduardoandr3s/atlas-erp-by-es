@@ -24,6 +24,12 @@ select r.company_id, r.id, 'access.manage'
 from public.roles r
 where r.code = 'ADMIN';
 
+-- Rol sin permisos para probar asignaciones sin conceder la administración.
+insert into public.roles (company_id, code, name)
+select c.id, 'CONSULTA', 'Consulta'
+from public.companies c
+where c.code = 'ATLAS-ES';
+
 -- Membresías de los usuarios ficticios, buscados por correo (sin SSO).
 -- Ana: Atlas ES en Madrid. Bruno: Atlas ES en Madrid y Barcelona, y Atlas CL en Santiago.
 -- Carla: membresía revocada en Atlas ES. Diego: sin membresías.
@@ -53,7 +59,7 @@ join public.memberships ms on ms.company_id = c.id and ms.user_id = u.id
 join public.branches b on b.company_id = c.id and b.code = a.branch_code;
 
 -- Rol ADMIN de Bruno en Atlas ES, para mostrar permisos efectivos. Solo semilla local: el aprovisionamiento
--- del primer administrador real llegará con la administración de accesos.
+-- del primer administrador en otros entornos queda pendiente.
 insert into public.membership_roles (company_id, membership_id, role_id)
 select ms.company_id, ms.id, r.id
 from public.memberships ms
@@ -76,8 +82,9 @@ begin
   if (select count(*) from public.memberships) <> 4
     or (select count(*) from public.memberships where status = 'active') <> 3
     or (select count(*) from public.membership_branches) <> 5
+    or (select count(*) from public.roles) <> 3
     or (select count(*) from public.membership_roles where revoked_at is null) <> 1 then
-    raise exception 'La semilla no creó las membresías, delegaciones y asignaciones esperadas.';
+    raise exception 'La semilla no creó las membresías, delegaciones, roles y asignaciones esperados.';
   end if;
 end
 $$;

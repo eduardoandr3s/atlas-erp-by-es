@@ -1,6 +1,6 @@
 # ADR 0011 · Auditoría híbrida
 
-**Estado** — Decisión aprobada (D12). Implementación pendiente.
+**Estado** — Decisión aprobada (D12). Implementada para los accesos: eventos transaccionales en la base y denegaciones en el registro de seguridad. Pendientes el resto de módulos, la conservación y las alertas.
 
 ## Contexto
 
@@ -16,7 +16,7 @@ Combinar contexto de aplicación y evento de negocio transaccional con registro 
 
 ## Consecuencias y riesgos
 
-Correlacionar eventos sin duplicarlos. Limitar acceso y campos para evitar una segunda cartera de datos personales. Probar fallos de auditoría y reintentos.
+Correlacionar eventos sin duplicarlos. Limitar acceso y campos para evitar una segunda cartera de datos personales. Probar fallos de auditoría y reintentos. Las denegaciones no se guardan en la base en esta fase, para no necesitar una segunda conexión fuera de la transacción revertida. Ver el [diseño](../../openspec/changes/add-access-administration/design.md#7-denegaciones-en-el-registro-de-seguridad-aprobada).
 
 ## Referencias
 

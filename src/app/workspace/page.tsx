@@ -27,7 +27,14 @@ export default async function WorkspacePage() {
     const [membership] = await db.query<{ id: string | null }>("select private.active_membership_id() as id", []);
     if (!membership?.id) return null;
     const [company] = await db.query<Workspace["company"]>("select code, name from public.companies", []);
-    const branches = await db.query<Workspace["branches"][number]>("select code, name from public.branches order by code", []);
+    // Solo las propias: quien administra la sociedad lee todas sus delegaciones, pero no trabaja en todas.
+    const branches = await db.query<Workspace["branches"][number]>(
+      `select b.code, b.name
+       from public.branches b
+       join public.membership_branches mb on mb.branch_id = b.id and mb.membership_id = $1
+       order by b.code`,
+      [membership.id],
+    );
     const permissions = await db.query<Workspace["permissions"][number]>(
       `select p.code, b.code as branch_code
        from public.permissions p
@@ -83,6 +90,11 @@ export default async function WorkspacePage() {
           </ul>
         )}
       </section>
+      {workspace.permissions.some((permission) => permission.code === "access.manage") ? (
+        <a href="/access" className="text-sm underline">
+          Administrar accesos
+        </a>
+      ) : null}
       <a href="/company" className="text-sm underline">
         Cambiar de sociedad
       </a>

@@ -21,7 +21,7 @@ La identidad de autenticación puede participar en varias sociedades. Los roles 
 
 ## Pertenencia implementada
 
-La [primera migración](../supabase/migrations/20261220000000_tenancy_foundation.sql) concreta la parte superior del modelo con `companies`, `branches`, `memberships` y `membership_branches`. Las claves compuestas con `company_id` impiden autorizar a una membresía una delegación de otra sociedad. La revocación se expresa con `status` y `revoked_at`, sin borrar filas. La auditoría llegará en un incremento posterior. Ver el [diseño del cambio](../openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md).
+La [primera migración](../supabase/migrations/20261220000000_tenancy_foundation.sql) concreta la parte superior del modelo con `companies`, `branches`, `memberships` y `membership_branches`. Las claves compuestas con `company_id` impiden autorizar a una membresía una delegación de otra sociedad. La revocación se expresa con `status` y `revoked_at`, sin borrar filas. Los cambios se registran en la [auditoría de accesos](#administración-y-auditoría-de-accesos). Ver el [diseño del cambio](../openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md).
 
 ## Roles y permisos
 
@@ -39,6 +39,14 @@ create policy example_update on public.example for update to authenticated
 ```
 
 Cada módulo rechaza además las escrituras nuevas en delegaciones inactivas. Ver el [contrato completo](../openspec/changes/archive/2026-12-21-add-contextual-authorization/design.md#contrato-para-los-módulos-sr-d-03).
+
+## Administración y auditoría de accesos
+
+La [migración](../supabase/migrations/20261223000000_access_administration.sql) añade tres piezas. Ver el [diseño](../openspec/changes/add-access-administration/design.md).
+
+- **Lectura administrativa.** Quien tiene `access.manage` en la sociedad activa lee sus delegaciones, membresías, roles y asignaciones, también los revocados o inactivos. `private.list_member_emails()` le da el correo de cada miembro. Por eso una consulta que quiera solo lo propio debe filtrar por `private.active_membership_id()`, como hace `/workspace`: RLS ya no lo limita por sí sola para un administrador.
+- **Operaciones.** Siete funciones `private.admin_*` son la única vía de escritura de la aplicación en estas tablas. Bloquean la sociedad, vuelven a comprobar el permiso después del bloqueo y devuelven `applied` o `unchanged`. Rechazan con `atlas.access:<código>` y SQLSTATE `42501` (falta autorización) o `23514` (estado no válido). Exigen `READ COMMITTED`.
+- **Eventos.** `access_events` recibe un evento por cambio confirmado, en la misma transacción: acción, membresía que actúa, membresía afectada, delegación, rol, asignación, instante de la base y correlación (`app.correlation_id`). La base comprueba que la sociedad y el actor son los del contexto y rechaza `UPDATE`, `DELETE` y `TRUNCATE`.
 
 ## Acceso desde el servidor
 

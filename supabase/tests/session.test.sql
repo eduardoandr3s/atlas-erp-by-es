@@ -132,7 +132,7 @@ select is(
 select is(pg_temp.sqlstate_as('anon', 'select * from private.list_own_companies()'), '42501', 'anon no puede listar sociedades');
 
 select ok(
-  (select prosecdef and provolatile = 's' and proconfig @> array['search_path=""']
+  (select prosecdef and provolatile = 's' and proconfig @> array['search_path=pg_catalog, pg_temp']
    from pg_proc where oid = 'private.list_own_companies()'::regprocedure)
   and not exists (
     select 1 from pg_proc, aclexplode(proacl) as acl

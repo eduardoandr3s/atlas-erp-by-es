@@ -2,7 +2,7 @@
 
 Proyecto formativo de un grupo industrial ficticio que vende, alquila, instala y mantiene maquinaria y ascensores en España y Chile.
 
-**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos y un Supabase Auth locales](#base-de-datos-y-auth-locales) con sociedades, delegaciones, membresías y roles por delegación aislados por RLS. Con ellos la aplicación permite iniciar sesión con usuarios ficticios, elegir sociedad y ver las delegaciones y permisos efectivos. La administración de accesos, la navegación completa y los módulos empresariales siguen pendientes. Ver también la [plataforma multiempresa](openspec/specs/tenancy-foundation/spec.md), la [autorización contextual](openspec/specs/contextual-authorization/spec.md), la [sesión autenticada](openspec/specs/authenticated-session/spec.md) y el [contenedor](openspec/specs/container-environment/spec.md). Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
+**Estado actual · Primera aplicación local.** La página inicial en español muestra el estado del proyecto. Funciona sin credenciales ni servicios de negocio. También puede [arrancarse con Docker](#arranque-con-docker). La [integración continua](#integración-continua) comprueba cada PR hacia `main` y cada push a `main`. Hay una [base de datos y un Supabase Auth locales](#base-de-datos-y-auth-locales) con sociedades, delegaciones, membresías y roles por delegación aislados por RLS. Con ellos la aplicación permite iniciar sesión con usuarios ficticios, elegir sociedad, ver las delegaciones y permisos efectivos y [administrar los accesos](#administración-de-accesos) de la sociedad. La navegación completa y los módulos empresariales siguen pendientes. Ver también la [plataforma multiempresa](openspec/specs/tenancy-foundation/spec.md), la [autorización contextual](openspec/specs/contextual-authorization/spec.md), la [sesión autenticada](openspec/specs/authenticated-session/spec.md) y el [contenedor](openspec/specs/container-environment/spec.md). Ver [fundamentos](openspec/specs/project-foundation/spec.md) y [criterios de arranque](openspec/specs/local-web-app/spec.md).
 
 ## Arranque desde una copia limpia
 
@@ -59,7 +59,7 @@ npm run db:stop       # detiene base y Auth y conserva el volumen
 
 Cada `db:reset` regenera en `.atlas/` (no versionado, permisos `0600`) dos archivos separados por consumidor: `auth.env`, con el secreto de firma de Auth, solo para Auth y el script, y `app.env`, con la URL de Auth, la clave `anon`, la conexión del rol `atlas_app`, el origen y la clave HMAC de los registros, solo para la aplicación. `npm run dev` y `npm run start` cargan `app.env`. La aplicación se niega a arrancar si recibe el secreto de firma o la contraseña de `postgres`, y también fuera del bucle local, porque el límite de intentos aún no tiene almacén compartido. Tras cada `db:reset` las sesiones anteriores dejan de valer.
 
-La semilla contiene Atlas ES y Atlas CL con sus delegaciones, un rol de administración en cada una y cuatro usuarios ficticios con la contraseña de desarrollo `atlas-local-password`, que no es un secreto:
+La semilla contiene Atlas ES y Atlas CL con sus delegaciones, un rol de administración en cada una, un rol sin permisos (`Consulta`) en Atlas ES y cuatro usuarios ficticios con la contraseña de desarrollo `atlas-local-password`, que no es un secreto:
 
 | Usuario | Acceso |
 |---|---|
@@ -69,6 +69,19 @@ La semilla contiene Atlas ES y Atlas CL con sus delegaciones, un rol de administ
 | `diego@atlas.test` | Sin membresías. |
 
 El inicio de sesión frena los fallos repetidos por cuenta (a partir del cuarto, de 2 a 30 s de espera). Las sesiones caducan a las 12 h o tras 1 h sin actividad; el último token sigue valiendo hasta 15 min más.
+
+### Administración de accesos
+
+Para probarla, inicia sesión como `bruno@atlas.test`, elige Atlas ES y abre «Administrar accesos» (`/access`):
+
+1. Añade a `diego@atlas.test`, autorízale Madrid y asígnale el rol Consulta en Madrid.
+2. Inicia sesión como Diego en otro navegador: ve Atlas ES y Madrid.
+3. Con Bruno, revoca la membresía de Diego. En su siguiente petición, Diego pierde el acceso.
+4. «Cambios recientes» muestra un evento por cada cambio.
+
+Nadie puede cambiar sus propios accesos, y solo se conceden permisos que ya se tienen en el mismo ámbito. Con Atlas CL activa, o como Ana, `/access` responde 404. El alta exige que la cuenta ya exista: la aplicación no crea usuarios ni envía correos. Los intentos rechazados aparecen en la salida de la aplicación como eventos `access.denied`, `access.rejected` o `access.error`. Ver la [guía de seguridad](docs/SECURITY.md#administración-de-accesos).
+
+### Problemas al recrear la base
 
 Si una migración falla, `db:reset` termina con error y deja la base sin semilla: corrígela y repítelo. Los scripts ignoran a propósito un `compose.override.yaml` o un `.env` en `supabase/`. Si una ejecución se interrumpe, retira sus restos con `ATLAS_AUTH_JWT_SECRET=x ATLAS_AUTH_DB_PASSWORD=x docker compose -f supabase/compose.yaml --env-file /dev/null -p <proyecto> down --volumes`, donde el proyecto empieza por `atlas-erp-db-test-`, `atlas-erp-db-seed-test-` o `atlas-erp-session-test-` y aparece en `docker compose ls --all`. Los dos valores son marcadores que Compose exige para interpretar el archivo. El modelo y el contexto están en el [diseño de la base](openspec/changes/archive/2026-12-21-add-tenancy-foundation/design.md) y la sesión en el [diseño de la sesión](openspec/changes/archive/2026-12-21-add-authenticated-session/design.md).
 
