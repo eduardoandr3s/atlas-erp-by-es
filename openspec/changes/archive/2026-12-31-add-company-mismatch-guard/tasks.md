@@ -25,8 +25,8 @@
 - [x] 4.1 Actualizar README, SECURITY y la hoja de ruta. Verificar enlaces.
 - [x] 4.2 Ejecutar la secuencia completa de controles y registrar los resultados.
 - [x] 4.3 Solicitar en paralelo la revisión de qa_engineer y security_reviewer, consolidar, corregir, añadir regresiones y solicitar una nueva revisión.
-- [ ] 4.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
-- [ ] 4.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar, después de `add-access-administration`.
+- [x] 4.4 Con autorización, publicar la rama, abrir la PR y registrar la ejecución remota.
+- [x] 4.5 Con autorización, integrar, verificar en main y solicitar aprobación para archivar, después de `add-access-administration`.
 
 ## Evidencia local · 31 de diciembre de 2026
 
@@ -46,3 +46,13 @@ Node 24.22.1 y npm 11.19.1, sobre `9f30ef6` más los cambios de esta rama.
 - La primera ejecución de `test:session` falló en un escenario nuevo por un error de la prueba: usaba en Atlas CL un rol que la semilla solo crea en Atlas ES. La aplicación se comportó bien.
 - Las dos rondas de `qa_engineer` y `security_reviewer` terminaron en PASS. Los hallazgos y su resolución están en [design.md](design.md#revisión-de-la-implementación).
 - Ninguna prueba cubre que la cookie se lea una sola vez por petición. Se comprobó leyendo el código, y seguridad lo sondeó con 60 envíos simultáneos sin efectos en la sociedad equivocada.
+
+## Evidencia remota, integración y archivo · 31 de diciembre de 2026
+
+| Evento | Evidencia |
+|---|---|
+| PR abierta (4.4) | [PR #15](https://github.com/eduardoandr3s/atlas-erp-by-es/pull/15), run [52996928543](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52996928543) sobre `40dcada`. `quality` y `session` terminaron con éxito en 279 s, con 68 pruebas unitarias, 1 de humo, 1 de contenedor, 3 de base de datos y 42 de sesión, sin fallos ni omisiones. |
+| Push a main (4.5) | Tras integrar por squash, la run [52997701315](https://github.com/eduardoandr3s/atlas-erp-by-es/actions/runs/52997701315) probó `99e381b`. Los dos trabajos terminaron con éxito en 281 s, con las mismas pruebas y sin fallos ni omisiones. |
+
+- El contenido integrado en `99e381b` es idéntico al de `40dcada`.
+- El propietario aprobó archivar el cambio el 31 de diciembre de 2026, con el CI de main en verde.
