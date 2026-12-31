@@ -7,7 +7,7 @@ import pg from "pg";
 
 import { runInContext } from "../src/server/transaction.ts";
 
-const visible = (html) =>
+export const visible = (html) =>
   html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "")
     .replace(/<!--.*?-->/g, "")
@@ -247,20 +247,23 @@ export async function accessScenarios(t, { call, login, choose, workspace, sql, 
     const brunoInCl = bruno.clone();
     await choose(brunoInCl, cl);
     for (const [jar, user, company] of [[ana, anaUser, es], [brunoInCl, brunoUser, cl]]) {
+      // Otros escenarios ya han generado denegaciones iguales: cuenta solo la de esta petición.
+      const denials = () => securityEvents().filter((event) => event.event === "access.denied" && event.reason === "page" && event.user === user && event.company === company).length;
+      const before = denials();
       const response = await call("/access", { jar });
       const html = await response.text();
+      assert.equal(denials(), before + 1, "La denegación se registra una vez.");
       const missing = await call("/no-existe", { jar });
       assert.equal(response.status, 404);
       assert.equal(missing.status, 404);
       // Next.js entrega el 404 de notFound() en la carga RSC y el navegador lo completa: el HTML no es idéntico al de
       // una ruta inexistente, pero la página es la misma y no lleva título propio ni datos.
-      const notFoundText = "This page could not be found.";
-      assert.ok(html.includes(notFoundText) && (await missing.text()).includes(notFoundText));
+      assert.match(html, /NEXT_HTTP_ERROR_FALLBACK;404/);
+      assert.match(visible(await missing.text()), /Página no encontrada/);
       assert.doesNotMatch(html, /Accesos|data-member|data-access-company|@atlas\.test/);
       for (const id of [anaEs, brunoEs, brunoCl, carlaEs]) assert.ok(!html.includes(id), "El 404 no contiene membresías.");
       assert.match(response.headers.get("cache-control") ?? "", /no-store/);
       assert.doesNotMatch((await workspace(jar)).html, /\/access/);
-      assertEvent("access.denied", { reason: "page", user, company });
     }
     const anonymous = await call("/access");
     assert.match(location(anonymous), /\/login$/);

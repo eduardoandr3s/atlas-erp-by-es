@@ -22,6 +22,17 @@ Los permisos se evalúan con `private.has_permission`, que toma usuario y socied
 
 La identidad la valida Supabase Auth en cada petición protegida (`getUser()`), y cualquier error equivale a no autenticado. El navegador nunca llama a Auth ni a PostgreSQL. Las cookies de sesión son `HttpOnly`, `SameSite=Lax` y sin caducidad persistente. Cada `POST` exige el origen configurado y las respuestas prohíben incrustar la aplicación en marcos ajenos. La sociedad activa es una propuesta del navegador que se revalida en cada petición. La sesión caduca a las 12 h o tras 1 h sin actividad; Auth aplica ambas caducidades al renovar, así que el último token de acceso sigue siendo válido hasta 15 min más.
 
+### Pantallas y menú
+
+Cada pantalla de sociedad declara su permiso en `src/server/screens.ts`, o `null` si basta la membresía. El servidor lo comprueba en cada petición antes de consultar los datos, y el menú solo refleja esa lista: **no es un control de acceso**. La RLS sigue limitando cada consulta.
+
+- Un permiso de delegación ofrece la pantalla si se tiene en alguna delegación. El módulo debe exigirlo además en la delegación de cada recurso.
+- Una pantalla denegada muestra la misma página 404 que una dirección inexistente, sin menú, título propio ni datos. No pretende ocultar que la pantalla existe: las cabeceras y la carga interna de Next.js difieren.
+- El marco muestra a cada persona su propio correo. No interviene en la autorización ni llega a los registros. Si otra pestaña cambia de usuario, la antigua conserva el correo anterior hasta recargar.
+- El resultado esperado por persona y sociedad está escrito a mano en las [pruebas](../tests/navigation-scenarios.mjs), para que un permiso mal declarado no pase inadvertido.
+
+Ver el [diseño](../openspec/changes/add-contextual-navigation/design.md).
+
 ### Administración de accesos
 
 Las escrituras pasan por funciones `SECURITY DEFINER` que toman actor y sociedad del contexto, nunca de la petición. Reglas que aplican:
@@ -33,7 +44,7 @@ Las escrituras pasan por funciones `SECURITY DEFINER` que toman actor y sociedad
 
 Toda función de `private` fija `search_path = pg_catalog, pg_temp`. Un `search_path` vacío no basta: PostgreSQL buscaría los tipos primero en `pg_temp`. Los roles de la aplicación tampoco pueden crear objetos temporales.
 
-Además, el manejador `POST /access/actions` rechaza sin efectos, con un aviso, un formulario abierto en otra sociedad. Compara la sociedad mostrada que envía el formulario (`expected_company_id`) con la activa, y ese dato solo sirve para rechazar. Evita errores de uso al cambiar de sociedad en otra pestaña. No sustituye a los permisos ni a la RLS, y las funciones de la base no hacen esta comprobación: cualquier manejador nuevo debe repetirla. Ver el [diseño](../openspec/changes/archive/2026-12-31-add-company-mismatch-guard/design.md).
+Además, el manejador `POST /access/actions` rechaza sin efectos, con un aviso, un formulario abierto en otra sociedad. Compara la sociedad mostrada que envía el formulario (`expected_company_id`) con la activa, y ese dato solo sirve para rechazar. Evita errores de uso al cambiar de sociedad en otra pestaña. No sustituye a los permisos ni a la RLS, y las funciones de la base no hacen esta comprobación. **Es una condición para el módulo de clientes y los siguientes:** todo manejador que opere en la sociedad activa debe hacerla y tener su propia prueba de rechazo. Una prueba unitaria falla si un archivo nuevo lee la sociedad activa sin comparar la mostrada, si un manejador usa `companyPage`, si un archivo no revisado abre la base de datos o si aparece una acción de servidor (`"use server"`), pero no detecta que se ignore el resultado de la comparación. Ver el [diseño](../openspec/changes/archive/2026-12-31-add-company-mismatch-guard/design.md).
 
 Límites que hay que conocer:
 
